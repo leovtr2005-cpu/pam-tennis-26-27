@@ -1,0 +1,229 @@
+"""ÉTAPE 7 – Trouver l'instant exact de chaque frappe et le joueur qui frappe, pour tous les points.
+
+Le MCP donne la LISTE des coups de chaque point dans l'ordre (qui frappe, quel coup) mais AUCUN temps.
+On cherche donc les instants dans la vidéo avec deux signaux :
+  - la VITESSE DU POIGNET de chaque joueur (squelettes du script 06) : une frappe = un pic ;
+  - le BRUIT DE LA BALLE : une montée brusque d'énergie du son entre 1,5 et 7 kHz.
+Puis une PROGRAMMATION DYNAMIQUE place les N coups du MCP : chacun sur un pic du bon joueur, dans
+l'ordre, avec 0,45 à 3 s entre deux coups, de façon à maximiser la somme des signaux.
+Le service est ensuite recalé sur l'instant où le poignet droit est le plus haut (sinon on prendrait
+le lancer de balle, ~1 s trop tôt).
+Qui est en bas de l'image : au début de chaque point, le serveur est celui dont le poignet droit monte
+au-dessus de la tête ; tous les points votent pour le côté de départ, puis on suit les changements de côté.
+Contrôle qualité : un point est « fiable » si toutes ses frappes (hors service) ont un signal net (score
+≥ 0,9) sur une image valide ; sinon une frappe a pu être mal placée et décaler les suivantes.
+
+Résultat : resultats/07_frappes.csv (une ligne par coup : point, rang, joueur, type, instant, score, fiable)
+           resultats/07_signaux_point_XXX.png (courbes du 1er point traité : vitesses, sons, frappes placées)
+"""
+import csv
+import json
+import subprocess
+
+import numpy as np
+from scipy.ndimage import gaussian_filter1d, median_filter
+from scipy.signal import butter, find_peaks, sosfiltfilt
+
+from commun import JOUEURS, RESULTATS, Video, points_a_traiter, vers_metres
+
+SR = 16000                     # fréquence du son extrait (16 000 échantillons par seconde)
+FPS = 25.0
+SEUIL_FIABLE = 0.9
+J1_EN_BAS_PAR_DEFAUT = True    # si aucun point ne vote : joueur 1 (Djokovic) en bas au début du match (mesuré sur le point 18)
+video = Video()
+points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
+tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
+H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_metres'])
+Ts, Ss = np.load(RESULTATS / '03_ressemblance.npy')          # ressemblance avec la caméra principale (script 03)
+dossier_sq = RESULTATS / '06_squelettes'
+nums = [n for n in points_a_traiter(tous_passages) if (dossier_sq / f'point_{n:03d}.npz').exists()]
+
+
+def vitesse_poignet(kp):
+    """kp (images, 17, 3) -> vitesse du poignet le plus rapide, en « tailles de tronc par image »."""
+    tronc = np.nanmedian(np.linalg.norm(kp[:, [5, 6], :2].mean(1) - kp[:, [11, 12], :2].mean(1), axis=1))
+    if not np.isfinite(tronc) or tronc < 5:
+        return np.zeros(len(kp))
+    w = kp[:, [9, 10], :2].copy()                       # les deux poignets
+    w[kp[:, [9, 10], 2] < 0.2] = np.nan                 # positions peu sûres retirées…
+    for j in range(2):
+        for c in range(2):
+            x = w[:, j, c]; ok = np.isfinite(x)
+            if ok.sum() > 2:
+                w[:, j, c] = np.interp(np.arange(len(x)), np.where(ok)[0], x[ok])   # …et trous bouchés
+    with np.errstate(all='ignore'):
+        v = np.nanmax(np.linalg.norm(np.diff(w, axis=0, prepend=w[:1]), axis=2), axis=1) / tronc
+    return gaussian_filter1d(np.nan_to_num(v), 1.0)     # léger lissage
+
+
+def hauteur_poignet_droit(k):
+    """Hauteur du poignet droit au-dessus du nez, en tailles de tronc (positif = au-dessus de la tête)."""
+    if not np.all(k[[0, 5, 6, 11, 12, 10], 2] > 0.2):
+        return np.nan
+    tronc = np.linalg.norm(k[[5, 6], :2].mean(0) - k[[11, 12], :2].mean(0))
+    return (k[0, 1] - k[10, 1]) / max(tronc, 1e-6)
+
+
+def position_plausible(kp, cote):
+    """Pour chaque image : les pieds du joueur sont-ils à un endroit possible ? (sinon le suivi s'est
+    accroché à l'arbitre ou à un ramasseur)"""
+    a = kp[:, [15, 16], :2].mean(1)                     # milieu des deux chevilles
+    ok = (kp[:, [15, 16], 2] > 0.2).all(1)
+    x, y = vers_metres(H, np.nan_to_num(a)).T
+    yr = (-8, 7) if cote == 0 else (16.8, 31.8)
+    res = ok & (x > -2.5) & (x < 13.5) & (y > yr[0]) & (y < yr[1])
+    return res & ~((y > 0) & (y < 23.77) & ((x < -1.0) | (x > 11.97)))   # pas assis au bord du court
+
+
+def impacts_sonores(t0, t1):
+    """Instants des « pops » de balle entre t0 et t1."""
+    i, tl = video.localiser(t0)
+    raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-ss', f'{tl:.3f}', '-i', video.fichiers[i], '-t', f'{t1 - t0:.3f}',
+                                   '-vn', '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'])
+    x = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+    y = sosfiltfilt(butter(4, [1500, 7000], btype='band', fs=SR, output='sos'), x)   # garde 1,5-7 kHz
+    n = len(y) // 80
+    e = 20 * np.log10(np.sqrt((y[:n * 80].reshape(n, 80) ** 2).mean(1) + 1e-12))     # énergie (dB) toutes les 5 ms
+    pk, _ = find_peaks(e - median_filter(e, size=200), height=6, distance=70, prominence=5)
+    return t0 + pk * 0.005
+
+
+def placer(sig, cotes, ecarts):
+    """Programmation dynamique. sig[c] = score de chaque image pour le joueur c ; cotes = joueur de chaque coup ;
+    ecarts[k] = (min, max) en s entre le coup k et le coup k+1. Renvoie l'image choisie pour chaque coup."""
+    N, T, NEG = len(cotes), sig.shape[1], -1e9
+    D = np.full((N, T), NEG); B = np.zeros((N, T), int)
+    D[0] = sig[cotes[0]]                                  # D[k, i] = meilleur total si le coup k tombe à l'image i
+    for k in range(1, N):
+        gmin, gmax = int(ecarts[k - 1][0] * FPS), int(ecarts[k - 1][1] * FPS)
+        for i in range(gmin, T):
+            lo, hi = max(0, i - gmax), i - gmin
+            j = lo + int(np.argmax(D[k - 1, lo:hi + 1]))  # meilleur coup précédent placé 0,45 à 3 s avant
+            if D[k - 1, j] > NEG / 2:
+                D[k, i] = D[k - 1, j] + sig[cotes[k]][i]; B[k, i] = j
+    i = int(np.argmax(D[-1]))
+    if D[-1, i] < NEG / 2:
+        return None
+    idx = [i]
+    for k in range(N - 1, 0, -1):                          # on remonte le chemin
+        i = B[k, i]; idx.append(i)
+    return idx[::-1]
+
+
+def charger(num):
+    d = np.load(dossier_sq / f'point_{num:03d}.npz')
+    return d['t'], d['kp'], d['passage'], [p for p in tous_passages if p['point'] == num]
+
+
+# 1) côté de départ : chaque point vote (serveur = poignet droit au-dessus de la tête au début du point)
+votes = []
+for num in nums:
+    T_all, KP_all, PAS_all, passages = charger(num)
+    m = (PAS_all == passages[0]['passage']) & (T_all <= passages[0]['debut'] + 4)
+    h = [np.nanmax([hauteur_poignet_droit(k) for k in KP_all[m, c]] + [-9]) for c in (0, 1)]
+    if max(h) > 0.3 and abs(h[0] - h[1]) > 0.3:                      # un seul des deux a le bras levé
+        serveur_en_bas = int(np.argmax(h)) == 0
+        j1_en_bas = serveur_en_bas == (points[num]['serveur'] == '1')
+        votes.append(j1_en_bas != (points[num]['changements_de_cote'] % 2 == 1))   # ramené au début du match
+if votes:
+    j1_en_bas_depart = bool(np.mean(votes) > 0.5)
+    print(f"{JOUEURS['1']} {'en bas' if j1_en_bas_depart else 'en haut'} de l'image au début du match "
+          f"(accord {max(np.mean(votes), 1 - np.mean(votes)):.0%} sur {len(votes)} points)")
+else:                                                                # aucun serveur au bras levé détecté
+    j1_en_bas_depart = J1_EN_BAS_PAR_DEFAUT
+    print(f"  attention : aucun point n'a permis de voter -> {JOUEURS['1']} "
+          f"{'en bas' if j1_en_bas_depart else 'en haut'} au début du match, d'après J1_EN_BAS_PAR_DEFAUT (à vérifier)")
+
+# 2) placement des frappes, point par point
+lignes, ambigus, graphique = [], [], None
+for num in nums:
+    T_all, KP_all, PAS_all, passages = charger(num)
+    coups = points[num]['coups']
+    j1_en_bas = j1_en_bas_depart != (points[num]['changements_de_cote'] % 2 == 1)
+    cote = {'1': 0 if j1_en_bas else 1, '2': 1 if j1_en_bas else 0}  # 0 = en bas (proche), 1 = en haut (fond)
+    # quels coups dans quel passage : 2 passages + 1re balle faute -> le 1er service seul dans le 1er passage
+    faute_1re = coups[0]['balle'] == '1re (faute)'
+    if len(passages) == 1:
+        plan = [(passages[0], list(range(len(coups))))]
+    elif len(passages) == 2 and faute_1re:
+        plan = [(passages[0], [0]), (passages[1], list(range(1, len(coups))))]
+    else:
+        ambigus.append(num)                                           # découpage du point trop incertain
+        continue
+    lignes_point = []
+    for p, idx_coups in plan:
+        m = PAS_all == p['passage']
+        t, kp = T_all[m], KP_all[m]
+        if len(t) < 5:
+            continue
+        # 3) signal de chaque joueur : vitesse du poignet, comparée à sa vitesse habituelle (z-score robuste)
+        sig = np.stack([vitesse_poignet(kp[:, 0]), vitesse_poignet(kp[:, 1])])
+        brut = sig.copy()
+        camera = np.interp(t, Ts, Ss) > 0.6                           # image de la caméra principale ?
+        valides = []
+        for c in (0, 1):
+            valide = camera & position_plausible(kp[:, c], c) & (t >= p['debut'] - 0.1)
+            valide[:4] = False
+            v = sig[c][valide] if valide.any() else sig[c]
+            med = np.median(v); mad = np.median(np.abs(v - med)) + 1e-6
+            sig[c] = np.clip((sig[c] - med) / (4 * mad), -1, 6)
+            sig[c][~valide] = -5                                      # image interdite
+            valides.append(valide)
+        imp = impacts_sonores(t[0], t[-1])
+        bonus = np.zeros(len(t))
+        for ti in imp:                                                # bonus si un impact sonore coïncide
+            i = int(round((ti - t[0]) * FPS)); bonus[max(0, i - 3):i + 4] = 0.5
+        sig = sig + bonus
+        cotes = [cote[coups[k]['joueur']] for k in idx_coups]
+        ecarts = [(0.45, 3.0)] * (len(idx_coups) - 1)
+        if len(plan) == 1 and faute_1re and len(idx_coups) > 1:
+            ecarts[0] = (5.0, 40.0)                                   # 15 à 25 s entre 1re et 2e balle
+        res = placer(sig, cotes, ecarts)
+        if res is None:
+            continue
+        for i, k, c in zip(res, idx_coups, cotes):
+            tt = float(t[i])
+            if coups[k]['type'] == 'Service':                         # 4) recalage du service
+                fen = np.where((t >= tt - 0.4) & (t <= tt + 1.6))[0]
+                hs = [(hauteur_poignet_droit(kp[j, c]), j) for j in fen]
+                hs = [x for x in hs if np.isfinite(x[0])]
+                if hs and max(hs)[0] > 0.3:
+                    tt = float(t[max(hs)[1]])
+            lignes_point.append({'point': num, 'rang': k + 1, 'joueur': coups[k]['nom'], 'cote': c,
+                                 'type': coups[k]['type'], 'balle': coups[k]['balle'], 't_impact_s': round(tt, 2),
+                                 'score': round(float(sig[c][i]), 2), 'image_valide': bool(valides[c][i])})
+        if graphique is None and len(idx_coups) > 1:
+            graphique = (num, t, brut, imp)
+    # 5) contrôle qualité du point : toutes les frappes du MCP placées, et chacune avec un signal net
+    complet = len(lignes_point) == len(coups)                        # aucun passage sauté
+    faibles = [l for l in lignes_point if l['type'] != 'Service' and (l['score'] < SEUIL_FIABLE or not l['image_valide'])]
+    for l in lignes_point:
+        l['point_fiable'] = 'oui' if complet and not faibles else 'non'
+    lignes += lignes_point
+
+with open(RESULTATS / '07_frappes.csv', 'w', newline='', encoding='utf-8-sig') as f:
+    w = csv.DictWriter(f, fieldnames=list(lignes[0].keys()), delimiter=';'); w.writeheader(); w.writerows(lignes)
+fiables = {l['point'] for l in lignes if l['point_fiable'] == 'oui'}
+print(f"{len(lignes)} frappes placées sur {len({l['point'] for l in lignes})} points ; points fiables : {len(fiables)} ; "
+      f"points ambigus ignorés : {ambigus}")
+
+# graphique de contrôle d'un point : vitesse du poignet des 2 joueurs, impacts sonores, frappes placées
+try:
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    num, t, brut, imp = graphique
+    plt.figure(figsize=(16, 4))
+    plt.plot(t, brut[0], label='poignet joueur en bas'); plt.plot(t, brut[1], label='poignet joueur en haut')
+    for ti in imp:
+        plt.axvline(ti, color='0.7', lw=0.8)
+    for l in lignes:
+        if l['point'] == num and t[0] <= l['t_impact_s'] <= t[-1]:
+            plt.axvline(l['t_impact_s'], color='r', ls='--', lw=1)
+            plt.text(l['t_impact_s'], plt.ylim()[1] * 0.95, str(l['rang']), color='r', ha='center')
+    plt.xlabel('temps dans le match (s)'); plt.ylabel('vitesse (tronc / image)')
+    plt.title(f'point {num} — gris = impacts sonores, rouge = frappes placées (numéro du coup)')
+    plt.legend(); plt.tight_layout()
+    plt.savefig(RESULTATS / f'07_signaux_point_{num:03d}.png', dpi=100)
+except (ImportError, TypeError):
+    pass

@@ -1,0 +1,8 @@
+# pip install -r requirements.txt   (ffmpeg et Tesseract s installent a part, voir LISEZMOI.txt)
+numpy
+scipy
+opencv-python
+pytesseract
+ultralytics
+matplotlib
+yt-dlp

@@ -1,0 +1,103 @@
+"""Réglages et outils communs à tous les scripts (à lire en premier).
+
+Tous les scripts importent ce fichier. On y règle :
+  - où est la vidéo, où écrire les résultats ;
+  - le match (identifiant MCP, noms des joueurs) ;
+  - les morceaux de vidéo et les points à traiter : TOUT LE MATCH par défaut, ou un seul point pour tester.
+"""
+import glob
+import os
+import subprocess
+from pathlib import Path
+
+import numpy as np
+
+# ------------------------------------------------------------------ dossiers
+ICI = Path(__file__).resolve().parent                 # le dossier de ces scripts
+PAM = ICI.parent                                       # le dossier PAM
+DOSSIER_VIDEO = Path(os.environ.get('PAM_VIDEO', PAM / '2_Video_match'))
+RESULTATS = ICI / 'resultats'                          # tout ce que les scripts produisent
+RESULTATS.mkdir(exist_ok=True)
+
+# ------------------------------------------------------------------ le match
+URL_YOUTUBE = 'https://youtu.be/ATI9B7ZLof8'
+MCP_CSV = ('https://raw.githubusercontent.com/JeffSackmann/tennis_MatchChartingProject/'
+           'master/charting-m-points-2020s.csv')
+MCP_ID = '20250121-M-Australian_Open-QF-Novak_Djokovic-Carlos_Alcaraz'
+JOUEURS = {'1': 'Djokovic', '2': 'Alcaraz'}           # numérotation du MCP
+
+# ------------------------------------------------------------------ ce qu'on traite
+# TOUT LE MATCH (par défaut) :  MORCEAUX = None  et  POINTS = None
+# TEST RAPIDE sur le point 18 : MORCEAUX = [0]   et  POINTS = [18]   (vidéo en un seul fichier : match_000.mp4)
+MORCEAUX = [0]             # morceaux de vidéo analysés par les scripts 03 et 04 (None = tous)
+POINTS = [18]              # points traités par les scripts 06 à 10 (None = tous ceux retrouvés dans la vidéo)
+
+# vidéo résumée (script 10) : on garde AVANT secondes avant chaque frappe et APRES secondes après ;
+# deux frappes proches sont réunies en un seul extrait (un échange entier reste d'un seul tenant)
+AVANT, APRES = 1.0, 1.0
+
+
+def points_a_traiter(passages):
+    """Numéros des points à traiter : ceux retrouvés dans la vidéo (script 04), filtrés par POINTS."""
+    trouves = sorted({p['point'] for p in passages if p['point']})
+    return [n for n in trouves if POINTS is None or n in POINTS]
+
+
+# ------------------------------------------------------------------ lecture de la vidéo
+class Video:
+    """La vidéo en plusieurs morceaux (match_000.mp4, match_001.mp4…) vue comme UN seul film.
+    Tous les temps sont en secondes depuis le début du match."""
+
+    def __init__(self, dossier=DOSSIER_VIDEO, motif='match_*.mp4'):
+        self.fichiers = sorted(glob.glob(str(Path(dossier) / motif)))
+        if not self.fichiers:
+            raise FileNotFoundError(f'Aucune vidéo {motif} dans {dossier} : lancer 01_telecharger_video.py')
+        # durée exacte de chaque morceau (ffprobe) -> instant de début de chaque morceau
+        self.durees = [float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+                                                      '-of', 'csv=p=0', f])) for f in self.fichiers]
+        self.debuts = list(np.cumsum([0.0] + self.durees[:-1]))
+        self.largeur, self.hauteur, self.fps = 1920, 1080, 25.0
+
+    def localiser(self, t):
+        """Temps du match -> (numéro du morceau, temps dans ce morceau)."""
+        for i, (d0, d) in enumerate(zip(self.debuts, self.durees)):
+            if d0 <= t < d0 + d:
+                return i, t - d0
+        return len(self.fichiers) - 1, t - self.debuts[-1]
+
+    def lire(self, t0, t1, taille=None):
+        """Donne les images une par une entre t0 et t1 : (temps, image). ffmpeg décode, Python reçoit les pixels."""
+        i, tl = self.localiser(t0)
+        L, H = taille or (self.largeur, self.hauteur)
+        cmd = ['ffmpeg', '-v', 'error', '-ss', f'{max(0, tl):.3f}', '-i', self.fichiers[i], '-t', f'{t1 - t0:.3f}']
+        if taille:
+            cmd += ['-vf', f'scale={L}:{H}']
+        cmd += ['-f', 'rawvideo', '-pix_fmt', 'bgr24', '-']
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+        n = 0
+        while True:
+            b = p.stdout.read(L * H * 3)
+            if len(b) < L * H * 3:
+                break
+            yield t0 + n / self.fps, np.frombuffer(b, np.uint8).reshape(H, L, 3).copy()
+            n += 1
+        p.stdout.close()
+        p.wait()
+
+    def image(self, t, crop=None):
+        """Une seule image à l'instant t (crop = (x, y, largeur, hauteur) pour une zone)."""
+        i, tl = self.localiser(t)
+        L, H = self.largeur, self.hauteur
+        cmd = ['ffmpeg', '-v', 'error', '-ss', f'{max(0, tl):.3f}', '-i', self.fichiers[i], '-frames:v', '1']
+        if crop:
+            x, y, L, H = crop
+            cmd += ['-vf', f'crop={L}:{H}:{x}:{y}']
+        b = subprocess.check_output(cmd + ['-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'])
+        return np.frombuffer(b[:L * H * 3], np.uint8).reshape(H, L, 3).copy() if len(b) >= L * H * 3 else None
+
+
+def vers_metres(H, pts):
+    """Pixels -> mètres sur le court, avec l'homographie H du script 05."""
+    import cv2
+    pts = np.asarray(pts, np.float32).reshape(1, -1, 2)
+    return cv2.perspectiveTransform(pts, np.asarray(H, np.float64))[0]

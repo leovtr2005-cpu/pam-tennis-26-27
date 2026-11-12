@@ -1,0 +1,79 @@
+ANALYSE D'UN MATCH COMPLET, PAS A PAS (VS CODE)
+De la video YouTube de 3 h 45 au dataset de frappes, aux videos avec squelettes, et a une video resumee
+qui ne garde que les moments des frappes.
+
+Chaque script fait UNE etape, lit les resultats du precedent et ecrit les siens dans le dossier "resultats".
+On les lance dans l'ordre. Les reglages sont en haut de commun.py.
+
+  commun.py                         reglages + lecture de la video (utilise par tous les scripts, a lire en 1er)
+  00_verifier_installation.py       verifie que Python, ffmpeg, Tesseract, YOLO sont installes
+  01_telecharger_video.py           telecharge la video YouTube et la coupe en morceaux de 10 min
+  02_stats_mcp.py                   telecharge les stats du match (Tennis Abstract / MCP) et les decode
+  03_decouper_passages_de_jeu.py    repere les passages filmes par la camera principale
+  04_relier_passages_aux_points.py  lit le score a l'ecran -> quel passage = quel point
+  05_calibrer_court.py              lignes du court -> conversion pixels -> metres
+  06_squelettes.py                  squelette des 2 joueurs, image par image (YOLO)          <- etape longue
+  07_detecter_frappes.py            instant de chaque frappe (vitesse du poignet + son) + controle qualite
+  08_video_squelettes.py            une video par point : chaque frappe, squelette du frappeur + zoom
+  09_dataset.py                     le dataset : annotations.csv, squelettes, un clip par frappe
+  10_video_resumee.py               LA VIDEO RESUMEE : le match reduit aux moments des frappes
+                                    + toutes les videos avec squelettes bout a bout
+
+DUREES INDICATIVES (PC sans carte graphique)
+                         test point 18     match entier
+  03 passages            1 min             20 min
+  04 score               5 min             10 min
+  06 squelettes          5 min             2 h 30 a 3 h 30   (on peut arreter et relancer : il reprend)
+  07 frappes             20 s              5 min
+  08 videos par point    1 min             40 min
+  09 dataset             1 min             15 min
+  10 video resumee       1 min             30 min
+
+TESTER SUR UN POINT, PUIS LANCER LE MATCH ENTIER (dans commun.py)
+  Test :         MORCEAUX = [1]     POINTS = [18]      (match_001.mp4 contient le point 18)
+  Match entier : MORCEAUX = None    POINTS = None
+  Apres le test, vider le dossier "resultats" avant de lancer le match entier.
+
+D'OU VIENNENT LES STATS (TENNIS ABSTRACT) ? IL N'Y A RIEN A ENVOYER.
+  Le script 02 les telecharge tout seul : le Match Charting Project (le projet de Jeff Sackmann, createur
+  de Tennis Abstract) publie toutes ses donnees en fichiers CSV sur GitHub. Le script prend le fichier
+  des matchs depuis 2020 et garde les lignes de NOTRE match, grace a son identifiant MCP_ID (commun.py).
+  Cet identifiant est la fin de l'adresse de la page du match sur Tennis Abstract :
+     https://www.tennisabstract.com/charting/20250121-M-Australian_Open-QF-Novak_Djokovic-Carlos_Alcaraz.html
+  Pour un autre match : changer URL_YOUTUBE, MCP_ID et JOUEURS dans commun.py (le match doit avoir ete
+  « charte » par le MCP ; pour un match d'avant 2020, remplacer 2020s par 2010s dans MCP_CSV).
+
+INSTALLATION (une seule fois)
+  1. Python 3.10 ou plus (python.org, cocher "Add python.exe to PATH") et VS Code + extension Python.
+  2. VS Code : Fichier > Ouvrir le dossier > PAM\7_Pas_a_pas_match ; Terminal > Nouveau terminal :
+         pip install -r requirements.txt
+  3. ffmpeg :     winget install Gyan.FFmpeg
+     Tesseract :  winget install UB-Mannheim.TesseractOCR
+     (fermer et rouvrir VS Code apres ces installations)
+  4. python 00_verifier_installation.py   -> doit afficher "Tout est pret."
+
+LANCEMENT (terminal de VS Code, depuis ce dossier) - ou bouton "Run" en haut a droite de chaque script
+     python 01_telecharger_video.py        (ne fait rien si la video est deja dans 2_Video_match)
+     python 02_stats_mcp.py
+     python 03_decouper_passages_de_jeu.py
+     python 04_relier_passages_aux_points.py
+     python 05_calibrer_court.py
+     python 06_squelettes.py
+     python 07_detecter_frappes.py
+     python 08_video_squelettes.py
+     python 09_dataset.py
+     python 10_video_resumee.py
+
+A REGARDER APRES CHAQUE ETAPE (dossier resultats)
+  02 : le terminal affiche les coups d'un point decodes
+  03 : 03_ressemblance.png (vert = passages de jeu)
+  04 : le terminal liste les points retrouves ; en test : 04_videos_brutes\point_018.mp4
+  05 : 05_controle_calibration.jpg (points rouges sur les lignes du court)
+  07 : 07_signaux_point_XXX.png (vitesse des poignets, frappes en rouge) ; 07_frappes.csv
+  08 : 08_videos_points\point_XXX.mp4
+  09 : 09_dataset\annotations.csv (Excel)
+  10 : 10_match_resume.mp4 et 10_match_squelettes.mp4
+
+LIEN AVEC LE PROGRAMME COMPLET (3_Code) : memes methodes, ecrites ici en scripts separes et commentes.
+  02 = tennis\mcp.py · 03 = e1_plans.py · 04 = e2_score.py · 05 = court.py · 06 = e3_squelettes.py
+  07 = e4_frappes.py + filtre de e5_dataset.py · 08 = e9_videos_points.py · 09 = e5_dataset.py + e6_clips.py

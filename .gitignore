@@ -1,0 +1,17 @@
+# Environnement virtuel Python (se recrée avec pip install -r requirements.txt)
+.venv/
+
+# Fichiers compilés par Python
+__pycache__/
+
+# Tout ce que produisent les scripts (se régénère en relançant le pipeline)
+resultats/
+
+# Poids des modèles YOLO (se retéléchargent automatiquement)
+*.pt
+
+# Fichiers cachés créés par macOS
+.DS_Store
+
+# La vidéo du match (3,3 Go : trop lourde pour Git)
+2_Video_match/
