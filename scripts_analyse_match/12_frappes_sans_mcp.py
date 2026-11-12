@@ -8,9 +8,19 @@ Ici, on ne lit PAS le MCP (02_points_mcp.json). On part des mêmes signaux que l
 Puis, pour chaque passage de jeu :
   1. SERVICE : dans les 4 premières secondes, le joueur dont le poignet droit monte le plus haut au-dessus
      de la tête est le serveur ; cet instant est le 1er coup du passage. Les pics d'avant sont ignorés.
+     2e SERVICE (1re balle faute puis 2e balle dans le même passage) : plus de DUREE_SERVICE secondes après
+     le 1er service, l'image où le MÊME joueur lève le plus haut le bras (au-dessus de SEUIL_SERVICE).
   2. PICS : chaque pic de vitesse du poignet au-dessus de SEUIL_PIC est une frappe candidate.
-  3. NETTOYAGE : deux frappes de suite du MÊME joueur, ou à moins de ECART_MIN secondes (même de deux
-     joueurs différents), deviennent une seule frappe : la plus forte. Le service n'est jamais retiré.
+  3. CHOIX DE LA SUITE (programmation dynamique) : parmi les candidats, on garde la suite de frappes dont la
+     SOMME DES SCORES est la plus grande, avec ces règles :
+       - deux frappes de suite sont de joueurs DIFFÉRENTS (alternance) ;
+       - au moins ECART_MIN secondes entre deux frappes ;
+       - s'il y a un service, la suite commence par lui ;
+       - le 2e service (facultatif) est la seule exception à l'alternance : il redémarre la suite, mais
+         seulement s'il y a AU PLUS 1 frappe entre le 1er service et lui (après une faute, le relanceur ne
+         peut renvoyer la balle qu'une fois).
+     Pour chaque candidat i : meilleur[i] = son score + le plus grand meilleur[j] d'un candidat j qui peut le
+     précéder. On part du candidat qui a le plus grand meilleur[] et on remonte les « précédents ».
 Enfin on compare à resultats/07_frappes.csv : une frappe automatique est « juste » si une frappe du 07 du
 même joueur (même côté du court) tombe à ±TOLERANCE seconde.
 
@@ -19,6 +29,16 @@ Le score obtenu sur le point 18 est donc OPTIMISTE (on a réglé et évalué sur
 Pour savoir ce que vaut vraiment la méthode, il faudra la lancer sur d'autres points SANS changer les seuils.
 
 ATTENTION aussi : le 07 n'est pas une vérité parfaite. « Juste » veut dire « d'accord avec le 07 ».
+
+LIMITES de la programmation dynamique (à connaître) :
+  - tous les scores gardés sont positifs (≥ SEUIL_PIC), donc la DP préfère les suites LONGUES : un faux pic
+    qui s'insère sans casser l'alternance sera gardé ;
+  - le choix entre deux pics proches du même joueur peut se jouer à rien : au point 18, le coup 10 (733,44 s,
+    score 1,00) n'est préféré au faux pic de 733,00 s (score 0,99) qu'à 0,01 près ;
+  - un smash ne peut plus être pris pour un 2e service (il arrive après plusieurs frappes), mais un geste bras
+    levé du serveur juste après le retour de son 1er service (ex. : il frappe la balle de retour au lieu de
+    la laisser passer) pourrait l'être. Le point 18 ne contient pas de 2e service dans le même passage
+    (la 1re balle faute est au passage 18, la 2e au passage 19) : ce cas n'a pas encore été vérifié.
 
 Résultat : resultats/12_frappes_auto.csv (une ligne par frappe trouvée : point, passage, rang, instant,
            côté, joueur, score du pic, service oui/non)
@@ -145,22 +165,60 @@ def trouver_service(t, kp):
     return meilleur
 
 
+def trouver_2e_service(t, kp, j_service, cote):
+    """2e service (après une 1re balle faute) dans le même passage : plus de DUREE_SERVICE s après le 1er,
+    l'image où le MÊME joueur a le poignet droit le plus haut au-dessus de la tête. Renvoie (hauteur, image)
+    ou None si le bras ne se lève pas au-dessus de SEUIL_SERVICE."""
+    meilleur = None
+    for j in np.where(t > t[j_service] + DUREE_SERVICE)[0]:
+        h = hauteur_poignet_droit(kp[j, cote])
+        if np.isfinite(h) and h > SEUIL_SERVICE and (meilleur is None or h > meilleur[0]):
+            meilleur = (h, j)
+    return meilleur
+
+
 def nettoyer(cand):
-    """cand : frappes candidates triées dans le temps. Deux frappes de suite du même joueur, ou à moins de
-    ECART_MIN s, deviennent une seule : la plus forte (le service n'est jamais retiré). On recommence
-    jusqu'à ce que plus rien ne change (un remplacement peut créer un nouveau conflit avec la frappe d'avant)."""
-    change = True
-    while change:
-        change, garde = False, []
-        for f in cand:
-            if garde and (f['cote'] == garde[-1]['cote'] or f['t'] - garde[-1]['t'] < ECART_MIN):
-                change = True
-                if not garde[-1]['service'] and f['score'] > garde[-1]['score']:
-                    garde[-1] = f                                 # la nouvelle est plus forte : elle remplace
-            else:
-                garde.append(f)
-        cand = garde
-    return cand
+    """cand : frappes candidates triées dans le temps. Programmation dynamique : renvoie la suite de frappes
+    qui a la plus grande SOMME DES SCORES, en respectant l'alternance des joueurs, l'écart minimal ECART_MIN,
+    le service en 1er, et la règle du 2e service (voir l'en-tête)."""
+    n = len(cand)
+    if n == 0:
+        return []
+    i_serv = next((i for i, f in enumerate(cand) if f['service'] and not f['deuxieme']), None)
+    meilleur = [None] * n     # meilleure somme d'une suite qui FINIT par la frappe i (None = impossible)
+    precedent = [None] * n    # la frappe juste avant i dans cette meilleure suite
+    court = [None] * n        # somme de la suite « 1er service -> i » (au plus 1 frappe après le service)
+
+    def peut_suivre(g, f):    # la frappe f peut-elle venir juste après la frappe g ?
+        return g['cote'] != f['cote'] and f['t'] - g['t'] >= ECART_MIN
+
+    for i, f in enumerate(cand):
+        if f['deuxieme']:                                         # 2e service : il ne peut suivre que le 1er
+            for j in range(i):                                    # service, ou la frappe juste après lui
+                if court[j] is not None and f['t'] - cand[j]['t'] >= ECART_MIN:   # (alternance non exigée)
+                    s = court[j] + f['score']
+                    if meilleur[i] is None or s > meilleur[i]:
+                        meilleur[i], precedent[i] = s, j
+            continue
+        if i_serv is None or i == i_serv:                         # sans service, une suite peut commencer partout
+            meilleur[i] = f['score']
+        if i == i_serv:
+            court[i] = f['score']
+            continue
+        for j in range(i):                                        # cas normal : le meilleur précédent possible
+            if meilleur[j] is not None and peut_suivre(cand[j], f):
+                s = meilleur[j] + f['score']
+                if meilleur[i] is None or s > meilleur[i]:
+                    meilleur[i], precedent[i] = s, j
+        if i_serv is not None and peut_suivre(cand[i_serv], f):  # la suite courte « service -> i »
+            court[i] = court[i_serv] + f['score']
+
+    i = max((k for k in range(n) if meilleur[k] is not None), key=lambda k: meilleur[k])
+    suite = []
+    while i is not None:                                          # on remonte les précédents…
+        suite.append(cand[i])
+        i = precedent[i]
+    return suite[::-1]                                            # …puis on remet dans l'ordre du temps
 
 
 # ------------------------------------------------------------------ 1) détection, point par point
@@ -179,15 +237,21 @@ for num in nums:
         serv = trouver_service(t, kp)                             # a) le service d'abord
         if serv:
             _, j, c = serv
-            cand.append({'passage': p['passage'], 't': float(t[j]), 'cote': c, 'score': float(sig[c][j]), 'service': True})
+            cand.append({'passage': p['passage'], 't': float(t[j]), 'cote': c, 'score': float(sig[c][j]),
+                         'service': True, 'deuxieme': False})
             t_depart = t[j]                                       # les pics avant le service sont ignorés
+            serv2 = trouver_2e_service(t, kp, j, c)               # 2e service du même joueur, plus tard ?
+            if serv2:
+                j2 = serv2[1]
+                cand.append({'passage': p['passage'], 't': float(t[j2]), 'cote': c, 'score': float(sig[c][j2]),
+                             'service': True, 'deuxieme': True})
         for c in (0, 1):                                          # b) les pics de vitesse du poignet
             pk, _ = find_peaks(sig[c], height=SEUIL_PIC, distance=int(round(ECART_MIN * FPS)))
-            cand += [{'passage': p['passage'], 't': float(t[i]), 'cote': c, 'score': float(sig[c][i]), 'service': False}
-                     for i in pk if t[i] > t_depart]
+            cand += [{'passage': p['passage'], 't': float(t[i]), 'cote': c, 'score': float(sig[c][i]),
+                      'service': False, 'deuxieme': False} for i in pk if t[i] > t_depart]
         cand.sort(key=lambda f: f['t'])
         candidats += cand
-        frappes += nettoyer(cand)                                 # c) alternance + écart minimal
+        frappes += nettoyer(cand)                                 # c) programmation dynamique (meilleure suite)
         morceaux.append({'passage': p['passage'], 't': t, 'brut': brut, 'imp': imp})
     for rang, f in enumerate(frappes, 1):
         lignes.append({'point': num, 'passage': f['passage'], 'rang': rang, 't_impact_s': round(f['t'], 2),
