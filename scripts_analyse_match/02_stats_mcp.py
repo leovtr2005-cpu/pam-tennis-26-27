@@ -6,6 +6,8 @@ Le MCP (la source de Tennis Abstract) décrit chaque point par un code, ex. « 4
   *  = coup gagnant   (@ = faute directe, # = faute provoquée ; n/w/d/x = filet/large/long/large et long)
 Si la 1re balle est faute, la colonne « 2nd » décrit la 2e balle et l'échange.
 Ce script transforme chaque point en une liste de coups (qui frappe, quel coup, direction, issue).
+Il garde aussi le code brut : par coup (champ « code », ex. « f2 ») et par point (« code_1re », « code_2e »),
+puis vérifie que les codes des coups mis bout à bout redonnent bien le code du point.
 
 Les stats ne sont PAS à fournir : le script les télécharge tout seul depuis GitHub, où le Match Charting
 Project (Jeff Sackmann, le créateur de Tennis Abstract) publie ses fichiers. Il suffit de connaître
@@ -41,20 +43,29 @@ def decoder_balle(code, serveur):
     i = 1 if c[0] in '0456' else 0                 # le 1er chiffre = direction du service
     coups = [{'joueur': serveur, 'type': 'Service', 'direction': DIR_SERVICE.get(c[0], ''),
               'profondeur': '', 'faute': '', 'fin': ''}]
+    debuts = [0]                                   # où commence chaque coup dans le code (le service : au début)
+
+    def avec_codes(faute_service):
+        """Ajoute à chaque coup son morceau de code MCP brut (de son début jusqu'au début du coup suivant)."""
+        for k, cp in enumerate(coups):
+            cp['code'] = c[debuts[k]:debuts[k + 1] if k + 1 < len(debuts) else len(c)]
+        return coups, faute_service
+
     while i < len(c) and c[i] == '+':              # '+' = service-volée
         i += 1
     if i < len(c) and c[i] in FAUTES:              # service faute : la balle s'arrête là
         coups[0]['faute'] = FAUTES[c[i]]
-        return coups, True
+        return avec_codes(True)
     if i < len(c) and c[i] in '*#':                # ace ou service gagnant
         coups[0]['fin'] = c[i]
-        return coups, False
+        return avec_codes(False)
     joueur = serveur
     while i < len(c):                              # lecture caractère par caractère
         ch = c[i]
         if ch in TYPES:                            # une lettre = un nouveau coup, frappé par l'autre joueur
             joueur = AUTRE[joueur]
             coups.append({'joueur': joueur, 'type': TYPES[ch], 'direction': '', 'profondeur': '', 'faute': '', 'fin': ''})
+            debuts.append(i)                       # ce coup commence sur sa lettre
         elif len(coups) > 1:                       # chiffres et symboles = précisions sur le dernier coup
             cp = coups[-1]
             if ch in DIR: cp['direction'] = DIR[ch]
@@ -62,7 +73,7 @@ def decoder_balle(code, serveur):
             elif ch in 'nwdx!e': cp['faute'] = FAUTES[ch]
             elif ch in '*@#': cp['fin'] = ch
         i += 1
-    return coups, False
+    return avec_codes(False)
 
 
 # 1) téléchargement du fichier de tous les matchs depuis 2020, on garde les lignes de notre match
@@ -91,7 +102,8 @@ for r in lignes:
     points.append({'point': int(r['Pt']), 'sets_termines': int(r['Set1']) + int(r['Set2']),
                    'jeux': [int(r['Gm1']), int(r['Gm2'])], 'score_serveur': r['Pts'],
                    'pts': [a, b] if srv == '1' else [b, a],          # remis dans l'ordre joueur 1 - joueur 2
-                   'serveur': srv, 'gagnant': r['PtWinner'], 'coups': coups})
+                   'serveur': srv, 'gagnant': r['PtWinner'], 'coups': coups,
+                   'code_1re': r['1st'], 'code_2e': r['2nd']})       # codes MCP bruts du point
 
 # 3) côté du court : on change de côté après chaque jeu impair d'un set -> nombre de changements avant chaque point
 jeux_sets_finis, prec = [], None
@@ -107,10 +119,27 @@ json.dump(points, open(RESULTATS / '02_points_mcp.json', 'w', encoding='utf-8'),
 n_coups = sum(len(p['coups']) for p in points)
 print(f'{len(points)} points, {n_coups} coups décodés -> resultats/02_points_mcp.json')
 
+# 4) vérification automatique : pour chaque balle, les codes des coups mis bout à bout doivent redonner
+#    le code MCP (sans le 'c' du let ; un point de pénalité S/R/P/Q n'a aucun coup, donc un code vide)
+def attendu(code):
+    c = code.lstrip('c')
+    return '' if not c or c[0] in 'SRPQ' else c
+
+faux = []
+for p in points:
+    recolle_1re = ''.join(cp['code'] for cp in p['coups'] if cp['balle'] in ('1re', '1re (faute)'))
+    recolle_2e = ''.join(cp['code'] for cp in p['coups'] if cp['balle'] == '2e')
+    if recolle_1re != attendu(p['code_1re']) or recolle_2e != attendu(p['code_2e']):
+        faux.append(p['point'])
+print(f'Vérification des codes bruts : {len(points) - len(faux)}/{len(points)} points OK'
+      + (f' ; ne collent pas : {faux}' if faux else ''))
+
 # affichage d'un point pour vérifier le décodage (le 1er des POINTS demandés, sinon le point 18)
 num = POINTS[0] if POINTS else 18
 p = next(p for p in points if p['point'] == num)
 print(f"\nPoint {num} : set {p['sets_termines'] + 1}, jeux {p['jeux'][0]}-{p['jeux'][1]}, score {p['score_serveur']}, "
       f"service {JOUEURS[p['serveur']]}, gagné par {JOUEURS[p['gagnant']]} — {len(p['coups'])} coups :")
 for k, cp in enumerate(p['coups'], 1):
-    print(f"  {k:2d}. {cp['nom']:9s} {cp['type']:14s} {cp['direction']:12s} {cp['balle']:12s} {cp['faute']}{cp['fin']}")
+    print(f"  {k:2d}. {cp['nom']:9s} {cp['type']:14s} {cp['direction']:12s} {cp['balle']:12s} "
+          f"code {cp['code']:6s} {cp['faute']}{cp['fin']}")
+print(f"  codes MCP du point : 1re = {p['code_1re']!r}, 2e = {p['code_2e']!r}")
