@@ -25,6 +25,8 @@ MCP_CSV = ('https://raw.githubusercontent.com/JeffSackmann/tennis_MatchChartingP
            'master/charting-m-points-2020s.csv')
 MCP_ID = '20250121-M-Australian_Open-QF-Novak_Djokovic-Carlos_Alcaraz'
 JOUEURS = {'1': 'Djokovic', '2': 'Alcaraz'}           # numérotation du MCP
+MAINS = {'Djokovic': 'droitier', 'Alcaraz': 'droitier'}      # main forte de chaque joueur (bras de frappe, script 09b)
+REVERS = {'Djokovic': 'deux mains', 'Alcaraz': 'deux mains'}  # revers à une ou deux mains (bras de frappe, script 09b)
 
 # ------------------------------------------------------------------ ce qu'on traite
 # TOUT LE MATCH (par défaut) :  MORCEAUX = None  et  POINTS = None
