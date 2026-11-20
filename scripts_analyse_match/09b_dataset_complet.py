@@ -1,8 +1,8 @@
 """ÉTAPE 9b – Le dataset COMPLET : une ligne par frappe, 6 médias par frappe, et sa documentation.
 
 Version enrichie du script 09 (qui reste utilisable tel quel). Pour chaque frappe placée par le script 07 :
-  - annotations.csv (34 colonnes) : l'essentiel, pour quelqu'un qui découvre le dataset ;
-    details_techniques.csv (29 colonnes) : tout le reste ; les deux fichiers se relient par la colonne id.
+  - annotations.csv (35 colonnes) : l'essentiel, pour quelqu'un qui découvre le dataset ;
+    details_techniques.csv (28 colonnes) : tout le reste ; les deux fichiers se relient par la colonne id.
     L'UNITÉ est dans le nom de chaque colonne (_s, _m, _px, _tronc_par_s, _0a1, _nb…) ;
     dictionnaire_donnees.csv décrit chaque colonne des deux fichiers ;
   - 6 médias, sur EXACTEMENT la fenêtre du squelette : 26 images (15 avant l'impact, 10 après),
@@ -60,7 +60,7 @@ for d in DOSSIERS.values():
 A, D = 'annotations.csv', 'details_techniques.csv'
 J1, J2 = JOUEURS['1'], JOUEURS['2']
 COLONNES = [
-    # ---- annotations.csv : l'essentiel (34 colonnes)
+    # ---- annotations.csv : l'essentiel (35 colonnes)
     (A, 'id', 'identification', '', 'frappe_PPP_CC : numéro du point (3 chiffres) et rang du coup dans le point '
      '(2 chiffres) ; relie les 2 fichiers, les médias et les .npz', 'fiable'),
     (A, 'point', 'identification', '', 'numéro du point dans le Match Charting Project (MCP)', 'fiable'),
@@ -102,6 +102,8 @@ COLONNES = [
      'video_squelette avant de s en servir', 'moyen (repère des erreurs grossières, pas toutes)'),
     (A, 'confiance_squelette_0a1', 'qualite', '0 à 1', 'confiance moyenne des 17 articulations du frappeur sur les '
      'images de la fenêtre qui ont un squelette', 'fiable'),
+    (A, 'images_squelette_manquantes_nb', 'qualite', 'nombre (sur 26)', 'images de la fenêtre (26) sans squelette du '
+     "frappeur ; souvent au 1er service, quand le suivi n'accroche le serveur qu'au dernier moment", 'fiable'),
     (A, 'photo_zoom', 'fichiers', 'chemin', "image de l'impact, zoom 256x256 centré sur le frappeur (cadre_photo_px), "
      'sans squelette', ''),
     (A, 'photo_zoom_squelette', 'fichiers', 'chemin', "image de l'impact, zoom 256x256 avec le squelette", ''),
@@ -110,7 +112,7 @@ COLONNES = [
     (A, 'video_squelette', 'fichiers', 'chemin', 'même clip avec squelette du frappeur, identifiant, joueur, coup, IMPACT', ''),
     (A, 'video_zoom', 'fichiers', 'chemin', 'clip 256x256 sur le frappeur, cadre fixe sur les 26 images (cadre_video_px), sans dessin', ''),
     (A, 'verifie_a_la_main', 'qualite', '', "vide : à remplir par l'équipe après vérification sur video_squelette", ''),
-    # ---- details_techniques.csv : tout le reste (29 colonnes)
+    # ---- details_techniques.csv : tout le reste (28 colonnes)
     (D, 'id', 'identification', '', 'même identifiant que dans annotations.csv', 'fiable'),
     (D, 'cote_image', 'identification', '', 'bas ou haut de l image : côté du frappeur déduit par le script 07',
      'moyen (vote du script 07)'),
@@ -149,7 +151,6 @@ COLONNES = [
     (D, 'score_detection', 'qualite', '', 'score du placement de la frappe (script 07)', 'moyen'),
     (D, 'articulations_manquantes_nb', 'qualite', 'nombre', "articulations de confiance < 0,3 à l'image de l'impact "
      '(17 = pas de squelette)', 'fiable'),
-    (D, 'images_squelette_manquantes_nb', 'qualite', 'nombre', 'images sur les 26 sans squelette du frappeur', 'fiable'),
     (D, 'cadre_photo_px', 'fichiers', 'px', 'x,y,côté du carré découpé dans l image 1920x1080 pour les photos '
      "zoomées : centré sur le frappeur à l'impact, 1,5 fois son squelette (point de la photo = (point de l image "
      '- (x, y)) x 256 / côté)', 'fiable'),

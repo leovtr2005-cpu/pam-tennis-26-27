@@ -232,8 +232,10 @@ for num in nums:
                 t_poignet = tt
                 tt, recalage = recaler_sur_son(tt, fins)
             lignes_passage.append({'point': num, 'rang': k + 1, 'joueur': coups[k]['nom'], 'cote': c,
-                                   'type': coups[k]['type'], 'balle': coups[k]['balle'], 't_impact_s': round(tt, 2),
-                                   't_poignet_s': round(t_poignet, 2), 'recalage': recalage,
+                                   'type': coups[k]['type'], 'balle': coups[k]['balle'],
+                                   # 3 décimales : au centième, un temps peut tomber pile entre deux images
+                                   # (ex. 750,34 s = 18 758,5 images) et l'image de l'impact devient ambiguë
+                                   't_impact_s': round(tt, 3), 't_poignet_s': round(t_poignet, 3), 'recalage': recalage,
                                    'score': round(float(sig[c][i]), 2), 'image_valide': bool(valides[c][i])})
         # 4c) écart entre deux frappes consécutives : la balle met du temps à traverser le court ;
         #     trop court ou trop long -> une frappe a sans doute été placée sur le mauvais geste
