@@ -11,6 +11,8 @@ Pour chaque image :
   2. Quel rectangle est quel joueur : grâce à la calibration (script 05), on sait dans quelle bande de l'image
      peuvent être les pieds du joueur proche et ceux du joueur du fond ; l'arbitre et les ramasseurs sont
      ailleurs. D'une image à l'autre, on garde la personne la plus proche de la position précédente.
+     On refuse toute personne dont les pieds tombent « au bord du court » (arbitre de chaise, juges, ramasseurs
+     assis) : sinon, une fois accroché à l'arbitre au début d'un passage, le suivi ne le lâchait plus.
   3. Squelette sur un RECADRAGE AGRANDI autour de chaque joueur : le joueur du fond fait ~80 pixels de haut,
      YOLO ne le trouve que 11 % du temps sur l'image entière, 98 % sur le recadrage agrandi.
 
@@ -40,6 +42,15 @@ ZONES = {0: sorted([y_pixel(7.0), y_pixel(-8.0)]),           # joueur proche : d
          1: sorted([y_pixel(16.8), y_pixel(23.77 + 8.0)])}   # joueur du fond : idem de son côté
 X_MIN, X_MAX = 0.08 * 1920, 0.92 * 1920
 
+
+def au_bord_du_court(b):
+    """Les pieds de la personne (bas du rectangle b) tombent-ils « au bord du court » : dans la longueur du court
+    (0 à 23,77 m) mais à plus d'1 m à l'extérieur des couloirs ? C'est là que sont l'ARBITRE DE CHAISE (perché à
+    ~2 m : ses pieds, projetés comme s'ils étaient au sol, tombent vers x = 13 m, y = 20 m, dans la bande du joueur
+    du fond), les juges et les ramasseurs assis. Même zone que celle que le script 07 juge impossible pour un joueur."""
+    x, y = vers_metres(H, [[(b[0] + b[2]) / 2, b[3]]])[0]
+    return 0 < y < 23.77 and (x < -1.0 or x > 11.97)
+
 detecteur = YOLO('yolo11n.pt')
 pose = YOLO('yolo11s-pose.pt')
 
@@ -47,7 +58,8 @@ pose = YOLO('yolo11s-pose.pt')
 def choisir(boites, cote, prec):
     """Parmi les personnes détectées, celle qui est le joueur `cote` (0 = proche, 1 = fond)."""
     y0, y1 = ZONES[cote]
-    c = [b for b in boites if y0 <= b[3] <= y1 and X_MIN <= (b[0] + b[2]) / 2 <= X_MAX]   # b[3] = bas = pieds
+    c = [b for b in boites if y0 <= b[3] <= y1 and X_MIN <= (b[0] + b[2]) / 2 <= X_MAX   # b[3] = bas = pieds
+         and not au_bord_du_court(b)]                       # jamais l'arbitre de chaise, un juge ou un ramasseur
     if not c:
         return None
     if prec is not None:                                     # suivi : la plus proche de l'image précédente
@@ -101,6 +113,8 @@ def squelettes_point(passages):
                     if len(v) >= 6:                                          # le rectangle suit le squelette
                         mg = 0.08 * (v[:, 1].max() - v[:, 1].min())
                         prec[c] = [v[:, 0].min() - mg, v[:, 1].min() - mg, v[:, 0].max() + mg, v[:, 1].max() + mg]
+                        if au_bord_du_court(prec[c]):        # le suivi a dérivé au bord du court : on l'oublie,
+                            prec[c] = None                   # la détection de l'image suivante choisira à nouveau
             T.append(t); KP.append(kp); PAS.append(p['passage'])
     return np.array(T), np.array(KP), np.array(PAS)
 

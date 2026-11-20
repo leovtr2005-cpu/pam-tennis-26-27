@@ -16,7 +16,9 @@ Enfin (étape 4c), deux frappes consécutives trop proches (< 0,6 s) ou trop él
 Qui est en bas de l'image : au début de chaque point, le serveur est celui dont le poignet droit monte
 au-dessus de la tête ; tous les points votent pour le côté de départ, puis on suit les changements de côté.
 Contrôle qualité : un point est « fiable » si toutes ses frappes (hors service) ont un signal net (score
-≥ 0,9) sur une image valide ; sinon une frappe a pu être mal placée et décaler les suivantes.
+≥ 0,9) sur une image valide ; sinon une frappe a pu être mal placée et décaler les suivantes. Pour les services,
+on vérifie seulement que le serveur suivi est à un endroit possible (colonne position_plausible) : sinon le suivi
+s'est accroché à quelqu'un d'autre (ex. point 121 : l'arbitre de chaise au lieu du serveur).
 
 Résultat : resultats/07_frappes.csv (une ligne par coup : point, rang, joueur, type, instant recalé, instant du
            poignet, recalage [service / son / aucun], score, fiable, a_verifier)
@@ -231,12 +233,17 @@ for num in nums:
             else:                                                     # 4b) recalage sur le pop de raquette
                 t_poignet = tt
                 tt, recalage = recaler_sur_son(tt, fins)
+            # le frappeur suivi est-il à un endroit possible pour un joueur autour de la frappe (± 5 images) ?
+            # (sinon le suivi s'est accroché à l'arbitre de chaise ou à un ramasseur ; vrai aussi pour le SERVICE)
+            jj = int(np.argmin(np.abs(t - tt)))
+            plausible = position_plausible(kp[max(0, jj - 5):jj + 6, c], c).mean() >= 0.5
             lignes_passage.append({'point': num, 'rang': k + 1, 'joueur': coups[k]['nom'], 'cote': c,
                                    'type': coups[k]['type'], 'balle': coups[k]['balle'],
                                    # 3 décimales : au centième, un temps peut tomber pile entre deux images
                                    # (ex. 750,34 s = 18 758,5 images) et l'image de l'impact devient ambiguë
                                    't_impact_s': round(tt, 3), 't_poignet_s': round(t_poignet, 3), 'recalage': recalage,
-                                   'score': round(float(sig[c][i]), 2), 'image_valide': bool(valides[c][i])})
+                                   'score': round(float(sig[c][i]), 2), 'image_valide': bool(valides[c][i]),
+                                   'position_plausible': 'oui' if plausible else 'non'})
         # 4c) écart entre deux frappes consécutives : la balle met du temps à traverser le court ;
         #     trop court ou trop long -> une frappe a sans doute été placée sur le mauvais geste
         for l in lignes_passage:
@@ -252,6 +259,7 @@ for num in nums:
     # 5) contrôle qualité du point : toutes les frappes du MCP placées, et chacune avec un signal net
     complet = len(lignes_point) == len(coups)                        # aucun passage sauté
     faibles = [l for l in lignes_point if l['type'] != 'Service' and (l['score'] < SEUIL_FIABLE or not l['image_valide'])]
+    faibles += [l for l in lignes_point if l['type'] == 'Service' and l['position_plausible'] == 'non']   # ex. point 121
     for l in lignes_point:
         l['point_fiable'] = 'oui' if complet and not faibles else 'non'
     lignes += lignes_point
