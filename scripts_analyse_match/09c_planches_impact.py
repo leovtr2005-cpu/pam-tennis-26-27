@@ -27,7 +27,7 @@ import csv
 import cv2
 import numpy as np
 
-from commun import RESULTATS
+from commun import RESULTATS, numero_image
 
 DATASET = RESULTATS / '09b_dataset_complet'
 sortie = RESULTATS / 'planches_impact'
@@ -156,7 +156,7 @@ if notes:
     print("  avant = pic du poignet (t_poignet_s du 07) ; maintenant = impact recalé du dataset")
     for nom, groupe in [(f'point {p}', [x for x in notes if int(x[0]['id'][7:10]) == p])
                         for p in sorted({int(l['id'][7:10]) for l, _ in notes})] + [('TOTAL', notes)]:
-        avant = np.array([round(poignet[l['id']] * 25) - c if l['id'] in poignet else int(l['image_16_absolue']) - c
+        avant = np.array([numero_image(poignet[l['id']]) - c if l['id'] in poignet else int(l['image_16_absolue']) - c
                           for l, c in groupe])
         maintenant = np.array([int(details[l['id']]['image_impact_num']) - c for l, c in groupe])
         print(f"\n {nom} ({len(groupe)} frappes notées)")

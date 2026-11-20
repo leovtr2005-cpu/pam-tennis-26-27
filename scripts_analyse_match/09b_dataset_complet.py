@@ -31,7 +31,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
-from commun import JOUEURS, MAINS, POINTS, RESULTATS, REVERS, Video, vers_metres
+from commun import JOUEURS, MAINS, POINTS, RESULTATS, REVERS, Video, numero_image, vers_metres
 
 GARDER_DOUTEUX = False
 FPS = 25.0
@@ -341,11 +341,13 @@ def encoder(images, chemin, t0=None):
 def charger_point(num):
     """Squelettes du point rangés par NUMÉRO D'IMAGE de la vidéo, et pops de balle de ses passages."""
     d = np.load(RESULTATS / '06_squelettes' / f'point_{num:03d}.npz')
-    numeros = np.round(d['t'] * FPS).astype(int)
+    numeros = numero_image(d['t'])                     # surtout pas np.round : voir numero_image dans commun.py
     par_image = {n: i for i, n in enumerate(numeros)}
+    vals, nb = np.unique(numeros, return_counts=True)
+    doublons = set(vals[nb > 1].tolist())               # numéros d'image portés par plusieurs squelettes
     pops = np.concatenate([impacts_sonores(p['debut'] - 0.5, p['fin'] + 0.3)
                            for p in tous_passages if p['point'] == num] or [np.array([])])
-    return d['kp'], par_image, pops
+    return d['kp'], par_image, pops, doublons
 
 
 def fenetre(KP, par_image, n0, n1, cote):
@@ -364,14 +366,18 @@ for f in frappes:
     num, rang, c, ti = int(f['point']), int(f['rang']), int(f['cote']), float(f['t_impact_s'])
     if num not in donnees_point:
         donnees_point[num] = charger_point(num)
-    KP, par_image, pops = donnees_point[num]
+    KP, par_image, pops, doublons = donnees_point[num]
     pt = points[num]
     cp = pt['coups'][rang - 1]
     ident = f'frappe_{num:03d}_{rang:02d}'
     adversaire = JOUEURS['2' if cp['joueur'] == '1' else '1']
 
     # fenêtres de squelettes, repérées par le numéro d'image : longue (-30..+30) et courte (-15..+10)
-    n_imp = int(round(ti * FPS))
+    n_imp = numero_image(ti)
+    collisions = doublons & set(range(n_imp - LONG, n_imp + LONG + 1))
+    if collisions:                                                           # contrôle : un squelette en écraserait un autre
+        print(f'  ⚠️ {ident} : {len(collisions)} numéro(s) d image portés par 2 squelettes, ex. {min(collisions)} '
+              f'(problème de conversion temps -> numéro d image)')
     sq_f = fenetre(KP, par_image, n_imp - LONG, n_imp + LONG, c)            # frappeur, 61 images
     sq_a = fenetre(KP, par_image, n_imp - LONG, n_imp + LONG, 1 - c)        # adversaire, 61 images
     I = LONG                                                                 # indice de l'impact dans la fenêtre longue

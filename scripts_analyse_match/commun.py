@@ -32,8 +32,8 @@ REVERS = {'Djokovic': 'deux mains', 'Alcaraz': 'deux mains'}  # revers à une ou
 # TOUT LE MATCH (par défaut) :  MORCEAUX = None  et  POINTS = None
 # TEST RAPIDE sur le point 18 : MORCEAUX = [0]   et  POINTS = [18]   (vidéo en un seul fichier : match_000.mp4)
 MORCEAUX = [0]             # morceaux de vidéo analysés par les scripts 03 et 04 (None = tous)
-POINTS = [18, 185]         # points traités par les scripts 06 à 10 (None = tous ceux retrouvés dans la vidéo)
-                           # (185 : 2e point de validation du recalage de l'impact, réglages du 07 inchangés)
+POINTS = sorted(set(range(1, 262, 6)) | {18, 185})   # points traités par les scripts 06 à 10 (None = tous ceux
+                           # retrouvés dans la vidéo) ; ici un ÉCHANTILLON du match : 1 point sur 6 + les points 18 et 185
 
 # vidéo résumée (script 10) : on garde AVANT secondes avant chaque frappe et APRES secondes après ;
 # deux frappes proches sont réunies en un seul extrait (un échange entier reste d'un seul tenant)
@@ -97,6 +97,17 @@ class Video:
             cmd += ['-vf', f'crop={L}:{H}:{x}:{y}']
         b = subprocess.check_output(cmd + ['-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'])
         return np.frombuffer(b[:L * H * 3], np.uint8).reshape(H, L, 3).copy() if len(b) >= L * H * 3 else None
+
+
+def numero_image(t, fps=25.0):
+    """Temps (s) -> numéro de l'image dans la vidéo (un nombre ou un tableau).
+    ATTENTION aux « demi-images » : un passage qui commence à X,5 s donne des temps du type 217503,5 images.
+    ffmpeg, à qui on demande la vidéo à partir de ce temps, renvoie l'image SUIVANTE (217504) : on arrondit donc
+    les 0,5 vers le haut, avec floor(x + 0,5). Surtout pas np.round / round, qui arrondissent 0,5 vers le nombre
+    PAIR : 217503,5 et 217504,5 donneraient tous les deux 217504, et une image sur deux serait perdue.
+    (+ 1e-6 : marge pour les erreurs de calcul, ex. 217503,4999999 au lieu de 217503,5)"""
+    n = np.floor(np.asarray(t, dtype=float) * fps + 0.5 + 1e-6).astype(int)
+    return int(n) if n.ndim == 0 else n
 
 
 def vers_metres(H, pts):
