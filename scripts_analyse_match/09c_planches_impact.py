@@ -8,8 +8,15 @@ Avant de corriger le 07, on mesure ce décalage :
      chaque image est recadrée sur le frappeur À CETTE IMAGE (le cadre suit le joueur, même quand il court) ;
   2. on note à la main, dans impact_reel.csv, le numéro de l'image où la balle touche la raquette
      (colonne image_contact_reelle ; laisser vide si on ne voit pas) ;
-  3. on relance ce script : il affiche le décalage moyen (contact réel - 16).
+  3. on relance ce script : il affiche l'erreur de l'impact (impact - contact réel).
 impact_reel.csv n'est JAMAIS écrasé : le script ajoute seulement les frappes qui n'y sont pas encore.
+
+Numéros ABSOLUS : image_contact_reelle (1 à 26) dépend du clip regardé, qui bouge si on change le script 07.
+Chaque ligne garde donc image_16_absolue (numéro, dans match_000.mp4, de l'image 16 du clip au moment de la
+mesure) ; le contact absolu = image_16_absolue - 16 + image_contact_reelle reste valable quoi qu'il arrive au 07.
+L'erreur est calculée AVANT (impact au moment de la mesure) et MAINTENANT (impact actuel du dataset 09b).
+Attention : après un changement du 07, les planches sont refaites sur les nouveaux clips, mais les numéros
+déjà notés dans impact_reel.csv restent ceux des anciens clips (c'est voulu : le contact absolu, lui, ne bouge pas).
 
 Résultat : resultats/planches_impact/frappe_PPP_CC.jpg et resultats/planches_impact/impact_reel.csv
 """
@@ -99,34 +106,55 @@ print(f'{len(annotations)} planches -> {sortie}')
 
 # 2) impact_reel.csv : créé s'il n'existe pas ; sinon on AJOUTE seulement les frappes absentes (rien n'est effacé)
 fichier = sortie / 'impact_reel.csv'
-champs = ['id', 'joueur', 'type_coup', 'image_impact_marquee', 'image_contact_reelle', 'remarque']
+champs = ['id', 'joueur', 'type_coup', 'image_impact_marquee', 'image_16_absolue', 'image_contact_reelle',
+          'image_contact_absolue', 'remarque']
 deja = set()
 if fichier.exists():
-    deja = {l['id'] for l in csv.DictReader(open(fichier, encoding='utf-8-sig'), delimiter=';')}
+    lu = csv.DictReader(open(fichier, encoding='utf-8-sig'), delimiter=';')
+    champs = lu.fieldnames                                   # on garde les colonnes du fichier existant
+    deja = {l['id'] for l in lu}
 nouvelles = [r for r in annotations if r['id'] not in deja]
 if nouvelles:
     neuf = not fichier.exists()
     with open(fichier, 'a', newline='', encoding='utf-8-sig' if neuf else 'utf-8') as fh:
-        wr = csv.DictWriter(fh, fieldnames=champs, delimiter=';')
+        wr = csv.DictWriter(fh, fieldnames=champs, delimiter=';', extrasaction='ignore', restval='')
         if neuf:
             wr.writeheader()
         for r in nouvelles:
             wr.writerow({'id': r['id'], 'joueur': r['joueur'], 'type_coup': r['type_coup'],
-                         'image_impact_marquee': IMPACT, 'image_contact_reelle': '', 'remarque': ''})
+                         'image_impact_marquee': IMPACT, 'image_16_absolue': details[r['id']]['image_impact_num']})
 print(f"impact_reel.csv : {len(deja)} frappe(s) déjà présente(s) (non modifiées), {len(nouvelles)} ajoutée(s)")
 
-# 3) si des contacts ont été notés à la main : le décalage (contact réel - impact actuel), en images
-notes = [l for l in csv.DictReader(open(fichier, encoding='utf-8-sig'), delimiter=';')
-         if l['image_contact_reelle'].strip()]
+
+def contact_absolu(l):
+    """Numéro absolu de l'image du contact (dans match_000.mp4), ou None si pas noté."""
+    if l.get('image_contact_absolue', '').strip():
+        return int(l['image_contact_absolue'])
+    if l['image_contact_reelle'].strip() and l.get('image_16_absolue', '').strip():
+        return int(l['image_16_absolue']) - IMPACT + int(l['image_contact_reelle'])
+    return None
+
+
+def bilan(nom, e):
+    """e = erreur de l'impact en images (impact - contact réel ; positif = impact trop tard)."""
+    print(f"  {nom:9s} : erreur moyenne {e.mean():+.2f} · écart-type {e.std():.2f} · "
+          f"|erreur| ≤ 1 image : {(np.abs(e) <= 1).sum()}/{len(e)} · ≤ 2 : {(np.abs(e) <= 2).sum()}/{len(e)} · "
+          f"pire {np.abs(e).max():.0f}")
+
+
+# 3) si des contacts ont été notés à la main : l'erreur de l'impact, AVANT (au moment de la mesure) et MAINTENANT
+notes = [(l, contact_absolu(l)) for l in csv.DictReader(open(fichier, encoding='utf-8-sig'), delimiter=';')]
+notes = [(l, c) for l, c in notes if c is not None and l['id'] in details]
 if notes:
-    d = np.array([int(l['image_contact_reelle']) - int(l['image_impact_marquee']) for l in notes])
-    print(f"\nDécalage contact réel - impact actuel sur {len(d)} frappe(s) notée(s), en images (1 image = 0,04 s) :")
-    print(f"  moyenne {d.mean():+.2f} · médiane {np.median(d):+.1f} · écart-type {d.std():.2f} · "
-          f"min {d.min():+d} · max {d.max():+d}")
-    print(f"  négatif = le vrai contact est AVANT l'impact actuel ; répartition : "
-          + ', '.join(f'{v:+d}: {int((d == v).sum())}' for v in sorted(set(d))))
-    for groupe in sorted({l['type_coup'] for l in notes}):
-        dg = [x for x, l in zip(d, notes) if l['type_coup'] == groupe]
-        print(f"  {groupe:14s} : {len(dg):2d} frappe(s), moyenne {np.mean(dg):+.2f}")
+    avant = np.array([int(l['image_16_absolue']) - c for l, c in notes])
+    maintenant = np.array([int(details[l['id']]['image_impact_num']) - c for l, c in notes])
+    print(f"\nErreur de l'impact (impact - contact réel) sur {len(notes)} frappe(s) notée(s), en images "
+          f"(1 image = 0,04 s ; positif = impact trop tard) :")
+    bilan('avant', avant)
+    bilan('maintenant', maintenant)
+    print('  détail (maintenant) : ' + ', '.join(f"{l['id'][-2:]} {e:+d}" for (l, _), e in zip(notes, maintenant)))
+    for groupe in sorted({l['type_coup'] for l, _ in notes}):
+        eg = [e for (l, _), e in zip(notes, maintenant) if l['type_coup'] == groupe]
+        print(f"  {groupe:14s} : {len(eg):2d} frappe(s), erreur moyenne maintenant {np.mean(eg):+.2f}")
 else:
     print("Aucun contact noté pour l'instant : remplir image_contact_reelle dans impact_reel.csv puis relancer.")

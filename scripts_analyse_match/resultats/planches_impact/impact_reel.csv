@@ -1,0 +1,28 @@
+﻿id;joueur;type_coup;image_impact_marquee;image_16_absolue;image_contact_reelle;image_contact_absolue;remarque
+frappe_018_01;Djokovic;Service;16;17612;16;17612;sûr (images 1-13 : autre plan caméra)
+frappe_018_02;Djokovic;Service;16;18091;16;18091;sûr
+frappe_018_03;Alcaraz;Revers;16;18116;14;18114;probable
+frappe_018_04;Djokovic;Revers;16;18134;;;hors du clip : contact après l image 26 (vérifié à la main)
+frappe_018_05;Alcaraz;Slice revers;16;18182;13;18179;sûr (référence donnée)
+frappe_018_06;Djokovic;Coup droit;16;18222;10;18216;probable
+frappe_018_07;Alcaraz;Coup droit;16;18244;18;18246;probable
+frappe_018_08;Djokovic;Coup droit;16;18278;11;18273;probable
+frappe_018_09;Alcaraz;Revers;16;18304;14;18302;probable
+frappe_018_10;Djokovic;Coup droit;16;18336;18;18338;probable
+frappe_018_11;Alcaraz;Coup droit;16;18365;18;18367;sûr
+frappe_018_12;Djokovic;Revers;16;18385;;;hors du clip : contact après l image 26 (vérifié à la main)
+frappe_018_13;Alcaraz;Slice revers;16;18412;;;hors du clip : contact après l image 26 (vérifié à la main)
+frappe_018_14;Djokovic;Revers;16;18476;15;18475;probable
+frappe_018_15;Alcaraz;Revers;16;18509;12;18505;probable
+frappe_018_16;Djokovic;Revers;16;18535;17;18536;sûr (vérifié à la main)
+frappe_018_17;Alcaraz;Revers;16;18566;15;18565;probable
+frappe_018_18;Djokovic;Coup droit;16;18603;8;18595;probable
+frappe_018_19;Alcaraz;Coup droit;16;18626;14;18624;probable
+frappe_018_20;Djokovic;Coup droit;16;18660;10;18654;probable
+frappe_018_21;Alcaraz;Slice CD;16;18682;19;18685;sûr (vérifié à la main, et non 20)
+frappe_018_22;Djokovic;Revers;16;18732;12;18728;probable
+frappe_018_23;Alcaraz;Slice revers;16;18760;13;18757;sûr
+frappe_018_24;Djokovic;Revers;16;18799;16;18799;probable
+frappe_018_25;Alcaraz;Revers;16;18831;16;18831;probable
+frappe_018_26;Djokovic;Revers;16;18863;17;18864;probable
+frappe_018_27;Alcaraz;Revers;16;18899;14;18897;probable
