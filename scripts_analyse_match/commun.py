@@ -32,7 +32,8 @@ REVERS = {'Djokovic': 'deux mains', 'Alcaraz': 'deux mains'}  # revers à une ou
 # TOUT LE MATCH (par défaut) :  MORCEAUX = None  et  POINTS = None
 # TEST RAPIDE sur le point 18 : MORCEAUX = [0]   et  POINTS = [18]   (vidéo en un seul fichier : match_000.mp4)
 MORCEAUX = [0]             # morceaux de vidéo analysés par les scripts 03 et 04 (None = tous)
-POINTS = [18]              # points traités par les scripts 06 à 10 (None = tous ceux retrouvés dans la vidéo)
+POINTS = [18, 185]         # points traités par les scripts 06 à 10 (None = tous ceux retrouvés dans la vidéo)
+                           # (185 : 2e point de validation du recalage de l'impact, réglages du 07 inchangés)
 
 # vidéo résumée (script 10) : on garde AVANT secondes avant chaque frappe et APRES secondes après ;
 # deux frappes proches sont réunies en un seul extrait (un échange entier reste d'un seul tenant)

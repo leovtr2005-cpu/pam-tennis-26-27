@@ -26,3 +26,26 @@ frappe_018_24;Djokovic;Revers;16;18799;16;18799;probable
 frappe_018_25;Alcaraz;Revers;16;18831;16;18831;probable
 frappe_018_26;Djokovic;Revers;16;18863;17;18864;probable
 frappe_018_27;Alcaraz;Revers;16;18899;14;18897;probable
+frappe_185_01;Alcaraz;Service;16;217504;16;217504;probable (-1 ou 0)
+frappe_185_02;Alcaraz;Service;16;217776;16;217776;probable
+frappe_185_03;Djokovic;Revers;16;217796;16;217796;probable
+frappe_185_04;Alcaraz;Revers;16;217824;16;217824;probable (0 ou +1)
+frappe_185_05;Djokovic;Coup droit;16;217853;16;217853;probable
+frappe_185_06;Alcaraz;Coup droit;16;217885;16;217885;probable
+frappe_185_07;Djokovic;Revers;16;217911;16;217911;probable
+frappe_185_08;Alcaraz;Revers;16;217942;16;217942;probable
+frappe_185_09;Djokovic;Revers;16;217975;16;217975;probable
+frappe_185_10;Alcaraz;Revers;16;218010;12;218006;probable
+frappe_185_11;Djokovic;Coup droit;16;218041;16;218041;probable
+frappe_185_12;Alcaraz;Coup droit;16;218066;19;218069;probable
+frappe_185_13;Djokovic;Coup droit;16;218093;21;218098;incertain (+5 ou +6)
+frappe_185_14;Alcaraz;Revers;16;218141;16;218141;probable
+frappe_185_15;Djokovic;Coup droit;16;218176;12;218172;probable
+frappe_185_16;Alcaraz;Coup droit;16;218200;16;218200;probable
+frappe_185_17;Djokovic;Revers;16;218220;;218232;"incertain (+10 à +12) ; hors du clip : contact masqué par le joueur, balle repartie à +13"
+frappe_185_18;Alcaraz;Revers;16;218266;16;218266;probable
+frappe_185_19;Djokovic;Coup droit;16;218296;16;218296;probable
+frappe_185_20;Alcaraz;Revers;16;218326;16;218326;probable
+frappe_185_21;Djokovic;Revers;16;218355;16;218355;probable
+frappe_185_22;Alcaraz;Revers;16;218383;16;218383;probable
+frappe_185_23;Djokovic;Coup droit;16;218414;16;218414;probable

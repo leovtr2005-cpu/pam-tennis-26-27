@@ -14,7 +14,9 @@ impact_reel.csv n'est JAMAIS écrasé : le script ajoute seulement les frappes q
 Numéros ABSOLUS : image_contact_reelle (1 à 26) dépend du clip regardé, qui bouge si on change le script 07.
 Chaque ligne garde donc image_16_absolue (numéro, dans match_000.mp4, de l'image 16 du clip au moment de la
 mesure) ; le contact absolu = image_16_absolue - 16 + image_contact_reelle reste valable quoi qu'il arrive au 07.
-L'erreur est calculée AVANT (impact au moment de la mesure) et MAINTENANT (impact actuel du dataset 09b).
+L'erreur est calculée AVANT (pic du poignet : colonne t_poignet_s du script 07) et MAINTENANT (impact recalé,
+celui du dataset 09b), point par point puis au total. Une frappe dont le contact tombe HORS du clip se note
+directement dans image_contact_absolue (en laissant image_contact_reelle vide) : elle compte alors dans le bilan.
 Attention : après un changement du 07, les planches sont refaites sur les nouveaux clips, mais les numéros
 déjà notés dans impact_reel.csv restent ceux des anciens clips (c'est voulu : le contact absolu, lui, ne bouge pas).
 
@@ -142,19 +144,26 @@ def bilan(nom, e):
           f"pire {np.abs(e).max():.0f}")
 
 
-# 3) si des contacts ont été notés à la main : l'erreur de l'impact, AVANT (au moment de la mesure) et MAINTENANT
+# 3) si des contacts ont été notés à la main : l'erreur de l'impact, AVANT (pic du poignet, colonne t_poignet_s
+#    du script 07) et MAINTENANT (impact recalé du dataset 09b), point par point puis au total
+poignet = {f"frappe_{int(r['point']):03d}_{int(r['rang']):02d}": float(r['t_poignet_s'])
+           for r in csv.DictReader(open(RESULTATS / '07_frappes.csv', encoding='utf-8-sig'), delimiter=';')
+           if r.get('t_poignet_s')}
 notes = [(l, contact_absolu(l)) for l in csv.DictReader(open(fichier, encoding='utf-8-sig'), delimiter=';')]
 notes = [(l, c) for l, c in notes if c is not None and l['id'] in details]
 if notes:
-    avant = np.array([int(l['image_16_absolue']) - c for l, c in notes])
-    maintenant = np.array([int(details[l['id']]['image_impact_num']) - c for l, c in notes])
-    print(f"\nErreur de l'impact (impact - contact réel) sur {len(notes)} frappe(s) notée(s), en images "
-          f"(1 image = 0,04 s ; positif = impact trop tard) :")
-    bilan('avant', avant)
-    bilan('maintenant', maintenant)
-    print('  détail (maintenant) : ' + ', '.join(f"{l['id'][-2:]} {e:+d}" for (l, _), e in zip(notes, maintenant)))
-    for groupe in sorted({l['type_coup'] for l, _ in notes}):
-        eg = [e for (l, _), e in zip(notes, maintenant) if l['type_coup'] == groupe]
-        print(f"  {groupe:14s} : {len(eg):2d} frappe(s), erreur moyenne maintenant {np.mean(eg):+.2f}")
+    print(f"\nErreur de l'impact (impact - contact réel), en images (1 image = 0,04 s ; positif = impact trop tard).")
+    print("  avant = pic du poignet (t_poignet_s du 07) ; maintenant = impact recalé du dataset")
+    for nom, groupe in [(f'point {p}', [x for x in notes if int(x[0]['id'][7:10]) == p])
+                        for p in sorted({int(l['id'][7:10]) for l, _ in notes})] + [('TOTAL', notes)]:
+        avant = np.array([round(poignet[l['id']] * 25) - c if l['id'] in poignet else int(l['image_16_absolue']) - c
+                          for l, c in groupe])
+        maintenant = np.array([int(details[l['id']]['image_impact_num']) - c for l, c in groupe])
+        print(f"\n {nom} ({len(groupe)} frappes notées)")
+        bilan('avant', avant)
+        bilan('maintenant', maintenant)
+        if nom != 'TOTAL':
+            print('  détail (avant -> maintenant) : '
+                  + ', '.join(f"{l['id'][-2:]} {a:+d}->{m:+d}" for (l, _), a, m in zip(groupe, avant, maintenant)))
 else:
     print("Aucun contact noté pour l'instant : remplir image_contact_reelle dans impact_reel.csv puis relancer.")
