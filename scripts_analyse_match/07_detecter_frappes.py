@@ -8,12 +8,18 @@ Puis une PROGRAMMATION DYNAMIQUE place les N coups du MCP : chacun sur un pic du
 l'ordre, avec 0,45 à 3 s entre deux coups, de façon à maximiser la somme des signaux.
 Le service est ensuite recalé sur l'instant où le poignet droit est le plus haut (sinon on prendrait
 le lancer de balle, ~1 s trop tôt).
+Les autres coups sont recalés sur le SON (étape 4b) : le poignet va le plus vite APRÈS le contact, pendant
+l'accompagnement (mesuré à la main sur le point 18 : en moyenne 1,6 image trop tard, jusqu'à 8). On prend le pop
+de raquette le plus proche du pic du poignet (détecteur fin, 2-8 kHz), moins le retard du son sur l'image (1 image).
+Enfin (étape 4c), deux frappes consécutives trop proches (< 0,6 s) ou trop éloignées (> 2 s) sont marquées
+« a_verifier » : l'une a sans doute été placée sur le mauvais geste.
 Qui est en bas de l'image : au début de chaque point, le serveur est celui dont le poignet droit monte
 au-dessus de la tête ; tous les points votent pour le côté de départ, puis on suit les changements de côté.
 Contrôle qualité : un point est « fiable » si toutes ses frappes (hors service) ont un signal net (score
 ≥ 0,9) sur une image valide ; sinon une frappe a pu être mal placée et décaler les suivantes.
 
-Résultat : resultats/07_frappes.csv (une ligne par coup : point, rang, joueur, type, instant, score, fiable)
+Résultat : resultats/07_frappes.csv (une ligne par coup : point, rang, joueur, type, instant recalé, instant du
+           poignet, recalage [service / son / aucun], score, fiable, a_verifier)
            resultats/07_signaux_point_XXX.png (courbes du 1er point traité : vitesses, sons, frappes placées)
 """
 import csv
@@ -21,7 +27,7 @@ import json
 import subprocess
 
 import numpy as np
-from scipy.ndimage import gaussian_filter1d, median_filter
+from scipy.ndimage import gaussian_filter1d, median_filter, uniform_filter1d
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
 from commun import JOUEURS, RESULTATS, Video, points_a_traiter, vers_metres
@@ -30,6 +36,10 @@ SR = 16000                     # fréquence du son extrait (16 000 échantillons
 FPS = 25.0
 SEUIL_FIABLE = 0.9
 J1_EN_BAS_PAR_DEFAUT = True    # si aucun point ne vote : joueur 1 (Djokovic) en bas au début du match (mesuré sur le point 18)
+SR_FIN = 32000                 # fréquence du son pour le détecteur fin (étape 4b)
+AVANT_SON, APRES_SON = 8, 5    # fenêtre où l'on cherche le pop de raquette autour du pic du poignet (images)
+RETARD_SON = 1                 # retard du son sur l'image dans la vidéo (images), mesuré sur le point 18
+ECART_MIN, ECART_MAX = 0.6, 2.0   # écart plausible entre deux frappes consécutives d'un échange (s)
 video = Video()
 points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
@@ -86,6 +96,32 @@ def impacts_sonores(t0, t1):
     e = 20 * np.log10(np.sqrt((y[:n * 80].reshape(n, 80) ** 2).mean(1) + 1e-12))     # énergie (dB) toutes les 5 ms
     pk, _ = find_peaks(e - median_filter(e, size=200), height=6, distance=70, prominence=5)
     return t0 + pk * 0.005
+
+
+def pops_fins(t0, t1):
+    """Détecteur de pops PLUS FIN (étape 4b) : instants où l'énergie du son entre 2 et 8 kHz MONTE brusquement
+    (et non où elle est forte), mesurée toutes les 2 ms ; jusqu'à un pop toutes les 60 ms, pour que le pop
+    de la raquette ne soit pas « mangé » par le rebond de la balle, souvent 0,2 à 0,3 s avant."""
+    i, tl = video.localiser(t0)
+    raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-ss', f'{tl:.3f}', '-i', video.fichiers[i], '-t', f'{t1 - t0:.3f}',
+                                   '-vn', '-ac', '1', '-ar', str(SR_FIN), '-f', 's16le', '-'])
+    x = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+    y = sosfiltfilt(butter(4, [2000, 8000], btype='band', fs=SR_FIN, output='sos'), x)   # garde 2-8 kHz
+    n = int(0.002 * SR_FIN); m = len(y) // n
+    e = 10 * np.log10((y[:m * n].reshape(m, n) ** 2).mean(1) + 1e-12)       # énergie (dB) toutes les 2 ms
+    au_dessus = e - median_filter(e, size=250)                             # au-dessus du bruit de fond (0,5 s)
+    montee = np.maximum(0, au_dessus - uniform_filter1d(np.roll(au_dessus, 3), 5))   # montée sur ~10 ms
+    pk, _ = find_peaks(montee, height=8, distance=30)                      # au moins 60 ms entre deux pops
+    return t0 + pk * 0.002
+
+
+def recaler_sur_son(t_poignet, pops):
+    """4b) Impact = pop le PLUS PROCHE du pic du poignet (de 8 images avant à 5 images après), moins le retard
+    du son sur l'image (1 image, mesuré sur le point 18). Sans pop dans cette fenêtre : on garde le poignet."""
+    proches = pops[(pops >= t_poignet - AVANT_SON / FPS) & (pops <= t_poignet + APRES_SON / FPS)]
+    if len(proches) == 0:
+        return t_poignet, 'aucun'
+    return float(proches[np.argmin(np.abs(proches - t_poignet))]) - RETARD_SON / FPS, 'son'
 
 
 def placer(sig, cotes, ecarts):
@@ -181,6 +217,8 @@ for num in nums:
         res = placer(sig, cotes, ecarts)
         if res is None:
             continue
+        fins = pops_fins(t[0], t[-1])                                 # pops du détecteur fin (étape 4b)
+        lignes_passage = []
         for i, k, c in zip(res, idx_coups, cotes):
             tt = float(t[i])
             if coups[k]['type'] == 'Service':                         # 4) recalage du service
@@ -189,9 +227,24 @@ for num in nums:
                 hs = [x for x in hs if np.isfinite(x[0])]
                 if hs and max(hs)[0] > 0.3:
                     tt = float(t[max(hs)[1]])
-            lignes_point.append({'point': num, 'rang': k + 1, 'joueur': coups[k]['nom'], 'cote': c,
-                                 'type': coups[k]['type'], 'balle': coups[k]['balle'], 't_impact_s': round(tt, 2),
-                                 'score': round(float(sig[c][i]), 2), 'image_valide': bool(valides[c][i])})
+                t_poignet, recalage = tt, 'service'
+            else:                                                     # 4b) recalage sur le pop de raquette
+                t_poignet = tt
+                tt, recalage = recaler_sur_son(tt, fins)
+            lignes_passage.append({'point': num, 'rang': k + 1, 'joueur': coups[k]['nom'], 'cote': c,
+                                   'type': coups[k]['type'], 'balle': coups[k]['balle'], 't_impact_s': round(tt, 2),
+                                   't_poignet_s': round(t_poignet, 2), 'recalage': recalage,
+                                   'score': round(float(sig[c][i]), 2), 'image_valide': bool(valides[c][i])})
+        # 4c) écart entre deux frappes consécutives : la balle met du temps à traverser le court ;
+        #     trop court ou trop long -> une frappe a sans doute été placée sur le mauvais geste
+        for l in lignes_passage:
+            l['a_verifier'] = 'non'
+        for a, b in zip(lignes_passage, lignes_passage[1:]):
+            if a['balle'] == '1re (faute)':                           # 15 à 25 s entre 1re et 2e balle : normal
+                continue
+            if not ECART_MIN <= b['t_impact_s'] - a['t_impact_s'] <= ECART_MAX:
+                a['a_verifier'] = b['a_verifier'] = 'oui'
+        lignes_point += lignes_passage
         if graphique is None and len(idx_coups) > 1:
             graphique = (num, t, brut, imp)
     # 5) contrôle qualité du point : toutes les frappes du MCP placées, et chacune avec un signal net

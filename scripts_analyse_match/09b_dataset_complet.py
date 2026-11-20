@@ -1,7 +1,7 @@
 """ÉTAPE 9b – Le dataset COMPLET : une ligne par frappe, 6 médias par frappe, et sa documentation.
 
 Version enrichie du script 09 (qui reste utilisable tel quel). Pour chaque frappe placée par le script 07 :
-  - annotations.csv (33 colonnes) : l'essentiel, pour quelqu'un qui découvre le dataset ;
+  - annotations.csv (34 colonnes) : l'essentiel, pour quelqu'un qui découvre le dataset ;
     details_techniques.csv (29 colonnes) : tout le reste ; les deux fichiers se relient par la colonne id.
     L'UNITÉ est dans le nom de chaque colonne (_s, _m, _px, _tronc_par_s, _0a1, _nb…) ;
     dictionnaire_donnees.csv décrit chaque colonne des deux fichiers ;
@@ -60,7 +60,7 @@ for d in DOSSIERS.values():
 A, D = 'annotations.csv', 'details_techniques.csv'
 J1, J2 = JOUEURS['1'], JOUEURS['2']
 COLONNES = [
-    # ---- annotations.csv : l'essentiel (33 colonnes)
+    # ---- annotations.csv : l'essentiel (34 colonnes)
     (A, 'id', 'identification', '', 'frappe_PPP_CC : numéro du point (3 chiffres) et rang du coup dans le point '
      '(2 chiffres) ; relie les 2 fichiers, les médias et les .npz', 'fiable'),
     (A, 'point', 'identification', '', 'numéro du point dans le Match Charting Project (MCP)', 'fiable'),
@@ -97,6 +97,9 @@ COLONNES = [
      'deux mains) ; positif = au-dessus des épaules', 'moyen'),
     (A, 'taille_joueur_px', 'geste', 'px', 'médiane sur les 26 images de l écart vertical nez -> chevilles', 'fiable'),
     (A, 'point_fiable', 'qualite', 'oui/non', 'contrôle qualité du point (script 07)', 'moyen'),
+    (A, 'a_verifier', 'qualite', 'oui/non', 'frappe suspecte (script 07, étape 4c) : écart avec la frappe voisine '
+     "de l'échange < 0,6 s ou > 2 s, donc une des deux a sans doute été placée sur le mauvais geste ; à contrôler sur "
+     'video_squelette avant de s en servir', 'moyen (repère des erreurs grossières, pas toutes)'),
     (A, 'confiance_squelette_0a1', 'qualite', '0 à 1', 'confiance moyenne des 17 articulations du frappeur sur les '
      'images de la fenêtre qui ont un squelette', 'fiable'),
     (A, 'photo_zoom', 'fichiers', 'chemin', "image de l'impact, zoom 256x256 centré sur le frappeur (cadre_photo_px), "
@@ -438,7 +441,8 @@ for f in frappes:
         'adversaire_y_m': arrondi(p_a[1]) if p_a is not None else '',
         'vitesse_poignet_tronc_par_s': arrondi(vmax), 'hauteur_poignet_tronc': arrondi(haut),
         'taille_joueur_px': arrondi(taille, 0),
-        'point_fiable': f['point_fiable'], 'confiance_squelette_0a1': arrondi(conf),
+        'point_fiable': f['point_fiable'], 'a_verifier': f.get('a_verifier', ''),
+        'confiance_squelette_0a1': arrondi(conf),
         **fichiers, 'verifie_a_la_main': '',
         # details_techniques.csv
         'cote_image': 'bas' if c == 0 else 'haut', 'image_impact_num': n_imp,
@@ -585,7 +589,10 @@ x de 0 à 10,97 m (0 = couloir de gauche de l'image), y de 0 (ligne de fond du b
 `score_jeu_serveur_dabord` suit la convention du MCP (serveur d'abord).
 
 ## Limites à connaître
-- **Temps** : l'instant de l'impact est estimé (vitesse du poignet + son) à ± 1 image près.
+- **Temps** : l'instant de l'impact est le pop de la raquette le plus proche du pic de vitesse du poignet
+  (script 07). Mesuré à la main sur le point 18 : la plupart des frappes sont à ± 1 image, mais quelques-unes
+  restent fausses de plusieurs images (mauvais pop choisi). Les frappes `a_verifier = oui` ont un écart anormal
+  avec leur voisine : la frappe a pu être placée sur le mauvais geste (voire hors du clip).
 - **Labels** : les labels de coup viennent du MCP (saisis à la main par des bénévoles) ; c'est le script 07
   qui les associe aux instants. Un point « non fiable » peut avoir des frappes décalées.
   La colonne `verifie_a_la_main` (dernière colonne de `annotations.csv`) est à remplir après contrôle sur
