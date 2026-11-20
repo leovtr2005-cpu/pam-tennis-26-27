@@ -11,8 +11,8 @@ le lancer de balle, ~1 s trop tôt).
 Les autres coups sont recalés sur le SON (étape 4b) : le poignet va le plus vite APRÈS le contact, pendant
 l'accompagnement (mesuré à la main sur le point 18 : en moyenne 1,6 image trop tard, jusqu'à 8). On prend le pop
 de raquette le plus proche du pic du poignet (détecteur fin, 2-8 kHz), moins le retard du son sur l'image (1 image).
-Enfin (étape 4c), deux frappes consécutives trop proches (< 0,6 s) ou trop éloignées (> 2 s) sont marquées
-« a_verifier » : l'une a sans doute été placée sur le mauvais geste.
+Enfin (étape 4c), deux frappes consécutives trop proches (< 0,6 s ; < 0,3 s entre un service et son retour) ou
+trop éloignées (> 2 s) sont marquées « a_verifier » : l'une a sans doute été placée sur le mauvais geste.
 Qui est en bas de l'image : au début de chaque point, le serveur est celui dont le poignet droit monte
 au-dessus de la tête ; tous les points votent pour le côté de départ, puis on suit les changements de côté.
 Contrôle qualité : un point est « fiable » si toutes ses frappes (hors service) ont un signal net (score
@@ -42,6 +42,7 @@ SR_FIN = 32000                 # fréquence du son pour le détecteur fin (étap
 AVANT_SON, APRES_SON = 8, 5    # fenêtre où l'on cherche le pop de raquette autour du pic du poignet (images)
 RETARD_SON = 1                 # retard du son sur l'image dans la vidéo (images), mesuré sur le point 18
 ECART_MIN, ECART_MAX = 0.6, 2.0   # écart plausible entre deux frappes consécutives d'un échange (s)
+ECART_MIN_RETOUR = 0.3         # sauf service -> retour : sur un service rapide, le retour arrive dès ~0,4 s
 video = Video()
 points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
@@ -84,6 +85,8 @@ def position_plausible(kp, cote):
     x, y = vers_metres(H, np.nan_to_num(a)).T
     yr = (-8, 7) if cote == 0 else (16.8, 31.8)
     res = ok & (x > -2.5) & (x < 13.5) & (y > yr[0]) & (y < yr[1])
+    if cote == 0:                    # joueur du bas : personne n'est assis au bord du court dans sa bande, et un
+        return res                   # joueur qui court large doit rester valide (comme dans le script 06)
     return res & ~((y > 0) & (y < 23.77) & ((x < -1.0) | (x > 11.97)))   # pas assis au bord du court
 
 
@@ -251,7 +254,8 @@ for num in nums:
         for a, b in zip(lignes_passage, lignes_passage[1:]):
             if a['balle'] == '1re (faute)':                           # 15 à 25 s entre 1re et 2e balle : normal
                 continue
-            if not ECART_MIN <= b['t_impact_s'] - a['t_impact_s'] <= ECART_MAX:
+            mini = ECART_MIN_RETOUR if a['type'] == 'Service' else ECART_MIN
+            if not mini <= b['t_impact_s'] - a['t_impact_s'] <= ECART_MAX:
                 a['a_verifier'] = b['a_verifier'] = 'oui'
         lignes_point += lignes_passage
         if graphique is None and len(idx_coups) > 1:

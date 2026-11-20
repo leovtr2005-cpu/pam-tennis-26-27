@@ -4,7 +4,9 @@ un juge ou un ramasseur ?
 Deux vérifications :
   1. un tableau, point par point : part des images où les pieds du joueur suivi tombent « au bord du court »
      (dans la longueur du court, mais à plus d'1 m à l'extérieur des couloirs : là où sont l'arbitre de chaise,
-     les juges et les ramasseurs assis ; un joueur n'y est presque jamais). On attend ~0 %.
+     les juges et les ramasseurs assis ; un joueur n'y est presque jamais). On attend ~0 % pour le joueur du FOND.
+     Pour le joueur du bas, une valeur non nulle est normale (joueur parti chercher une balle large, ex. point 97) :
+     le 06 ne refuse le bord du court que pour le joueur du fond ;
      Si les anciens squelettes ont été mis de côté dans resultats/06_squelettes_avant_b/, le tableau montre
      aussi la valeur AVANT la correction du 06 ;
   2. une planche à regarder de ses yeux : pour chaque point (16 au plus), une image au milieu de son plus long
@@ -61,12 +63,14 @@ for n in points:
     vus = [np.isfinite(d['kp'][:, c, 0, 0]).mean() for c in (0, 1)]
     a = charger(AVANT, n)
     avant = [bord_du_court(a['kp'][:, c]) for c in (0, 1)] if a is not None else None
-    bilan[n] = max(apres)
+    bilan[n] = apres[1]          # alerte sur le joueur du FOND seulement (en bas, c'est un joueur parti large)
     txt = ' · '.join(f"{nom} {'' if avant is None else f'{avant[c]:4.0%} -> '}{apres[c]:4.0%}"
                      for c, nom in ((0, 'bas'), (1, 'haut')))
     print(f'  {n:3d} : {txt} · squelette trouvé bas {vus[0]:.0%} / haut {vus[1]:.0%}')
 encore = [n for n, v in bilan.items() if v > 0]
-print(f'points avec encore des images « au bord du court » : {encore if encore else "aucun"}')
+print(f'points où le joueur du FOND suivi est encore « au bord du court » : {encore if encore else "aucun"}')
+print('  (pour le joueur du bas, une valeur non nulle est normale : c\'est le joueur parti chercher une balle large ;'
+      ' le 06 ne refuse le bord du court que pour le joueur du fond)')
 
 # 2) la planche
 if demandes:
