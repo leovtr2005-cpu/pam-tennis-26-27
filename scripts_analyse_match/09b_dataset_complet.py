@@ -47,7 +47,7 @@ tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
 H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_metres'])
 toutes = list(csv.DictReader(open(RESULTATS / '07_frappes.csv', encoding='utf-8-sig'), delimiter=';'))
 toutes = [f for f in toutes if POINTS is None or int(f['point']) in POINTS]
-frappes = toutes if GARDER_DOUTEUX else [f for f in toutes if f['point_fiable'] == 'oui']
+frappes = toutes if GARDER_DOUTEUX else [f for f in toutes if f['point_fiable'] in ('oui', 'oui sauf 1 frappe')]
 
 sortie = RESULTATS / '09b_dataset_complet'
 DOSSIERS = {'brut': 'clips_bruts', 'annote': 'clips_annotes', 'zoom': 'clips_zoom', 'images': 'images_impact'}
@@ -96,7 +96,10 @@ COLONNES = [
      "à l'impact ; poignet = le plus rapide au moment du pic de vitesse (moyenne des 2 poignets pour un revers à "
      'deux mains) ; positif = au-dessus des épaules', 'moyen'),
     (A, 'taille_joueur_px', 'geste', 'px', 'médiane sur les 26 images de l écart vertical nez -> chevilles', 'fiable'),
-    (A, 'point_fiable', 'qualite', 'oui/non', 'contrôle qualité du point (script 07)', 'moyen'),
+    (A, 'point_fiable', 'qualite', 'oui / oui sauf 1 frappe / non', "contrôle qualité du point (script 07) : oui = "
+     "toutes les frappes du MCP placées avec un signal net ; « oui sauf 1 frappe » = une seule frappe a un signal "
+     "faible (ce n'est pas un service et son image est valide) : le point est gardé et cette frappe est marquée "
+     "a_verifier = oui ; non = point écarté du dataset (sauf avec GARDER_DOUTEUX)", 'moyen'),
     (A, 'a_verifier', 'qualite', 'oui/non', 'frappe suspecte (script 07, étape 4c) : écart avec la frappe voisine '
      "de l'échange < 0,6 s ou > 2 s, donc une des deux a sans doute été placée sur le mauvais geste ; à contrôler sur "
      'video_squelette avant de s en servir', 'moyen (repère des erreurs grossières, pas toutes)'),

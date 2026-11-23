@@ -9,6 +9,8 @@ point. En lisant le bandeau au début d'un passage, on sait de quel point il s'a
   3. On reconnaît chaque caractère par comparaison avec les modèles ; la couleur de la case donne son sens
      (blanc = points, cyan = jeux, bleu marine = sets).
   4. Le score lu est cherché dans la liste des scores du MCP, dans l'ordre du match.
+  Contrôle : un point dont la vidéo dure moins de 0,8 s par coup du MCP est signalé (échange incomplet ?) dans
+  le champ passage_trop_court, sans être supprimé.
 
 Résultat : resultats/04_passages_points.json (chaque passage avec son numéro de point)
            resultats/04_videos_brutes/point_XXX.mp4 : si on teste sur quelques points (POINTS = [18]),
@@ -32,6 +34,7 @@ CHIFFRES_X = (375, 655)          # bande où sont les chiffres
 SERVEUR_X = (315, 372)           # zone du petit trait jaune qui indique le serveur
 HL = 40                          # hauteur d'une ligne
 SAUT_SUSPECT = 10                # au-delà de 10 points d'écart d'un passage à l'autre : on prévient (score mal lu ?)
+SECONDES_PAR_COUP = 0.8          # en dessous, la vidéo du point est trop courte pour ses coups : on prévient
 
 # Sous Windows, si Tesseract n'est pas dans le PATH, décommenter et adapter :
 # pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
@@ -142,6 +145,22 @@ for p in passages:
                 print(f"  attention : passage {p['passage']} -> saut du point {points[curseur]['point']} "
                       f"au point {points[apres[0]]['point']} (score mal lu ?)")
             curseur = apres[0]; p['point'] = points[curseur]['point']
+
+# 4b) contrôle « passage trop court » : la vidéo du point doit durer au moins SECONDES_PAR_COUP s par coup du MCP
+#     (la balle met ~1 s à traverser le court). Sinon une partie de l'échange manque (autre caméra, ralenti…) et
+#     le script 07 devra serrer les coups (ex. point 181 : 17 coups en 11,5 s). On SIGNALE seulement.
+duree = collections.defaultdict(float)
+for p in passages:
+    if p['point']:
+        duree[p['point']] += p['fin'] - p['debut']
+nb_coups = {pt['point']: len(pt['coups']) for pt in points}
+trop_courts = sorted(n for n, d in duree.items() if nb_coups[n] and d / nb_coups[n] < SECONDES_PAR_COUP)
+for p in passages:
+    p['passage_trop_court'] = p['point'] in trop_courts
+if trop_courts:
+    print(f"  attention : passage trop court pour le nombre de coups du MCP (< {SECONDES_PAR_COUP} s par coup), "
+          f"échange incomplet dans la vidéo ? points " + ', '.join(f"{n} ({nb_coups[n]} coups en {duree[n]:.1f} s)"
+                                                                   for n in trop_courts))
 json.dump(passages, open(RESULTATS / '04_passages_points.json', 'w'), indent=1)
 trouves = sorted({p['point'] for p in passages if p['point']})
 print(f'{sum(1 for p in passages if p["score_lu"])}/{len(passages)} bandeaux lus ; points retrouvés : {trouves}')

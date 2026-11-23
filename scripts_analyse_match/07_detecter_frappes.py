@@ -19,6 +19,8 @@ Contrôle qualité : un point est « fiable » si toutes ses frappes (hors servi
 ≥ 0,9) sur une image valide ; sinon une frappe a pu être mal placée et décaler les suivantes. Pour les services,
 on vérifie seulement que le serveur suivi est à un endroit possible (colonne position_plausible) : sinon le suivi
 s'est accroché à quelqu'un d'autre (ex. point 121 : l'arbitre de chaise au lieu du serveur).
+Si UNE seule frappe est faible (pas un service, image valide, seul le score est bas), le point est gardé avec
+point_fiable = « oui sauf 1 frappe » et cette frappe est marquée a_verifier.
 
 Résultat : resultats/07_frappes.csv (une ligne par coup : point, rang, joueur, type, instant recalé, instant du
            poignet, recalage [service / son / aucun], score, fiable, a_verifier)
@@ -264,15 +266,21 @@ for num in nums:
     complet = len(lignes_point) == len(coups)                        # aucun passage sauté
     faibles = [l for l in lignes_point if l['type'] != 'Service' and (l['score'] < SEUIL_FIABLE or not l['image_valide'])]
     faibles += [l for l in lignes_point if l['type'] == 'Service' and l['position_plausible'] == 'non']   # ex. point 121
+    # une SEULE frappe faible, pas un service, sur une image valide (seul son score est bas) : on garde le point
+    # et on signale cette frappe (l'utilisateur du dataset pourra l'écarter avec a_verifier)
+    une_seule = (complet and len(faibles) == 1 and faibles[0]['type'] != 'Service' and faibles[0]['image_valide'])
+    if une_seule:
+        faibles[0]['a_verifier'] = 'oui'
     for l in lignes_point:
-        l['point_fiable'] = 'oui' if complet and not faibles else 'non'
+        l['point_fiable'] = 'oui' if complet and not faibles else ('oui sauf 1 frappe' if une_seule else 'non')
     lignes += lignes_point
 
 with open(RESULTATS / '07_frappes.csv', 'w', newline='', encoding='utf-8-sig') as f:
     w = csv.DictWriter(f, fieldnames=list(lignes[0].keys()), delimiter=';'); w.writeheader(); w.writerows(lignes)
 fiables = {l['point'] for l in lignes if l['point_fiable'] == 'oui'}
+sauf1 = {l['point'] for l in lignes if l['point_fiable'] == 'oui sauf 1 frappe'}
 print(f"{len(lignes)} frappes placées sur {len({l['point'] for l in lignes})} points ; points fiables : {len(fiables)} ; "
-      f"points ambigus ignorés : {ambigus}")
+      f"fiables sauf 1 frappe : {len(sauf1)} ; points ambigus ignorés : {ambigus}")
 
 # graphique de contrôle d'un point : vitesse du poignet des 2 joueurs, impacts sonores, frappes placées
 try:
