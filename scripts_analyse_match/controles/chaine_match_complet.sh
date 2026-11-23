@@ -1,0 +1,27 @@
+#!/bin/zsh
+# CHAÎNE DU MATCH COMPLET : attend la fin du 06, contrôle le suivi des joueurs (barrière), puis 07 -> 09b -> 09c.
+# Lancement (depuis scripts_analyse_match) : caffeinate -is zsh controles/chaine_match_complet.sh &
+# Journal : resultats/log_chaine_match_complet.txt
+#   ARRÊT si : un joueur du fond est « au bord du court » > 5 % du temps, ou un point n'a pas de squelettes
+#   (voir controles/controle_suivi.py --barriere) ; squelette trouvé < 70 % : simple avertissement dans le journal.
+
+cd "$(dirname "$0")/.."                                    # dossier scripts_analyse_match
+source .venv/bin/activate
+export PATH=/opt/homebrew/bin:$PATH                        # ffmpeg
+LOG=resultats/log_chaine_match_complet.txt
+echo "=== chaîne lancée $(date) : attente de la fin du 06" >> $LOG
+
+# 1) attendre la fin du 06 (motif « 06_squelettes.py » : il trouve le processus Python, caffeinate et le shell)
+while pgrep -f "06_squelettes.py" > /dev/null; do sleep 60; done
+echo "=== fin du 06 $(date) : $(ls resultats/06_squelettes/point_*.npz | wc -l | tr -d ' ') points avec squelettes" >> $LOG
+
+# 2) barrière : contrôle du suivi des joueurs
+python3 controles/controle_suivi.py --barriere >> $LOG 2>&1 \
+  || { echo "=== BARRIÈRE : chaîne ARRÊTÉE $(date) (liste des points ci-dessus)" >> $LOG; exit 1; }
+
+# 3) 07 -> 09b -> 09c
+for s in 07_detecter_frappes.py 09b_dataset_complet.py 09c_planches_impact.py; do
+  echo "=== $s $(date)" >> $LOG
+  python3 -u $s >> $LOG 2>&1 || { echo "=== ÉCHEC de $s $(date) : chaîne arrêtée" >> $LOG; exit 1; }
+done
+echo "=== chaîne terminée $(date)" >> $LOG

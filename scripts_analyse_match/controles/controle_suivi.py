@@ -18,6 +18,10 @@ Utilisation (depuis le dossier scripts_analyse_match, venv activé) :
 Pour la planche, sans liste de points : ceux mis de côté dans 06_squelettes_avant_b/ s'il y en a, sinon les
 points qui ont encore des images « au bord du court » (les plus touchés d'abord).
 
+  python3 controles/controle_suivi.py --barriere   -> tableau + VERDICT, sans planche (pour la chaîne du match
+     complet) : code de sortie 1 (ARRÊT) si un joueur du fond est « au bord du court » plus de 5 % du temps ou si
+     un point retrouvé dans la vidéo n'a pas de squelettes ; squelette trouvé < 70 % : simple avertissement.
+
 Résultat : tableau à l'écran + resultats/controle_suivi_06.jpg
 """
 import json
@@ -28,12 +32,14 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))       # pour trouver commun.py
-from commun import RESULTATS, Video, vers_metres
+from commun import RESULTATS, Video, points_a_traiter, vers_metres
 
 H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_metres'])
 passages = json.load(open(RESULTATS / '04_passages_points.json'))
 AVANT = RESULTATS / '06_squelettes_avant_b'
 MAX_PLANCHE = 16
+SEUIL_BORD = 0.05                # --barriere : joueur du fond « au bord du court » plus de 5 % du temps -> ARRÊT
+SEUIL_VUS = 0.70                 # --barriere : squelette trouvé moins de 70 % du temps -> simple avertissement
 
 
 def bord_du_court(kp):
@@ -51,9 +57,11 @@ def charger(dossier, n):
 
 
 # 1) le tableau
-demandes = [int(a) for a in sys.argv[1:]]
+BARRIERE = '--barriere' in sys.argv
+demandes = [int(a) for a in sys.argv[1:] if a != '--barriere']
 tous = sorted(int(f.stem[-3:]) for f in (RESULTATS / '06_squelettes').glob('point_*.npz'))
 points = [n for n in tous if not demandes or n in demandes]
+vus_min = {}
 print('point : % des images « au bord du court », joueur du bas / du haut (avant -> après correction si connu)'
       ' · % d images avec squelette')
 bilan = {}
@@ -64,6 +72,7 @@ for n in points:
     a = charger(AVANT, n)
     avant = [bord_du_court(a['kp'][:, c]) for c in (0, 1)] if a is not None else None
     bilan[n] = apres[1]          # alerte sur le joueur du FOND seulement (en bas, c'est un joueur parti large)
+    vus_min[n] = min(vus)
     txt = ' · '.join(f"{nom} {'' if avant is None else f'{avant[c]:4.0%} -> '}{apres[c]:4.0%}"
                      for c, nom in ((0, 'bas'), (1, 'haut')))
     print(f'  {n:3d} : {txt} · squelette trouvé bas {vus[0]:.0%} / haut {vus[1]:.0%}')
@@ -71,6 +80,20 @@ encore = [n for n, v in bilan.items() if v > 0]
 print(f'points où le joueur du FOND suivi est encore « au bord du court » : {encore if encore else "aucun"}')
 print('  (pour le joueur du bas, une valeur non nulle est normale : c\'est le joueur parti chercher une balle large ;'
       ' le 06 ne refuse le bord du court que pour le joueur du fond)')
+
+# --barriere : verdict pour la chaîne du match complet (code de sortie 1 = ARRÊTER la chaîne)
+if BARRIERE:
+    attendus = points_a_traiter(passages)
+    sans = [n for n in attendus if n not in tous]
+    au_bord = [n for n in points if bilan[n] > SEUIL_BORD]
+    peu_vus = [n for n in points if vus_min[n] < SEUIL_VUS]
+    print(f'\nBARRIÈRE : {len(tous)} points avec squelettes sur {len(attendus)} retrouvés dans la vidéo')
+    print(f'  AVERTISSEMENT (la chaîne continue) : squelette d un joueur trouvé < {SEUIL_VUS:.0%} du temps : '
+          + (', '.join(f'{n} ({vus_min[n]:.0%})' for n in peu_vus) if peu_vus else 'aucun point'))
+    print(f'  ARRÊT si non vide : joueur du fond « au bord du court » > {SEUIL_BORD:.0%} : '
+          + (', '.join(f'{n} ({bilan[n]:.0%})' for n in au_bord) if au_bord else 'aucun point'))
+    print(f'  ARRÊT si non vide : points sans squelettes : {sans if sans else "aucun"}')
+    sys.exit(1 if au_bord or sans else 0)
 
 # 2) la planche
 if demandes:
