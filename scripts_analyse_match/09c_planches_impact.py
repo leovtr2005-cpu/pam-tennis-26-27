@@ -3,7 +3,7 @@
 Le script 07 place l'impact sur le pic de vitesse du poignet ; en regardant les clips, le vrai contact
 balle-raquette semble souvent arriver QUELQUES IMAGES AVANT (le poignet va le plus vite pendant l'accompagnement).
 Avant de corriger le 07, on mesure ce décalage :
-  1. ce script fabrique, pour chaque frappe du dataset (script 09b), une planche des 26 images de son clip,
+  1. ce script fabrique, pour chaque frappe des points de POINTS_A_MESURER, une planche des 26 images de son clip,
      numérotées de 1 à 26 ; l'image 16 (l'impact actuel) est encadrée en rouge ;
      chaque image est recadrée sur le frappeur À CETTE IMAGE (le cadre suit le joueur, même quand il court) ;
   2. on note à la main, dans impact_reel.csv, le numéro de l'image où la balle touche la raquette
@@ -33,6 +33,8 @@ DATASET = RESULTATS / '09b_dataset_complet'
 sortie = RESULTATS / 'planches_impact'
 sortie.mkdir(exist_ok=True)
 IMPACT = 16                      # numéro (de 1 à 26) de l'image de l'impact actuel dans les clips
+POINTS_A_MESURER = [18, 185]     # seuls ces points reçoivent des lignes à remplir dans impact_reel.csv
+                                 # (et leurs planches) ; ajouter un numéro pour mesurer un nouveau point
 CASE = 192                       # taille d'une image de la planche, en pixels
 COLS, RANGS = 7, 4               # 7 x 4 = 28 cases pour 26 images
 
@@ -99,12 +101,13 @@ def planche(r):
     return len(images)
 
 
-# 1) les planches (toujours refaites : c'est rapide)
-for r in annotations:
+# 1) les planches des points à mesurer (toujours refaites : c'est rapide)
+a_mesurer = [r for r in annotations if int(r['point']) in POINTS_A_MESURER]
+for r in a_mesurer:
     n = planche(r)
     if n != 26:
         print(f"  attention : {r['id']} : {n} images dans le clip au lieu de 26")
-print(f'{len(annotations)} planches -> {sortie}')
+print(f'{len(a_mesurer)} planches (points {POINTS_A_MESURER}) -> {sortie}')
 
 # 2) impact_reel.csv : créé s'il n'existe pas ; sinon on AJOUTE seulement les frappes absentes (rien n'est effacé)
 fichier = sortie / 'impact_reel.csv'
@@ -115,7 +118,7 @@ if fichier.exists():
     lu = csv.DictReader(open(fichier, encoding='utf-8-sig'), delimiter=';')
     champs = lu.fieldnames                                   # on garde les colonnes du fichier existant
     deja = {l['id'] for l in lu}
-nouvelles = [r for r in annotations if r['id'] not in deja]
+nouvelles = [r for r in a_mesurer if r['id'] not in deja]     # seulement les points à mesurer
 if nouvelles:
     neuf = not fichier.exists()
     with open(fichier, 'a', newline='', encoding='utf-8-sig' if neuf else 'utf-8') as fh:
