@@ -6,3 +6,4 @@ pytesseract
 ultralytics
 matplotlib
 yt-dlp
+scikit-learn
