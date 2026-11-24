@@ -22,8 +22,13 @@ points qui ont encore des images « au bord du court » (les plus touchés d'abo
      complet) : code de sortie 1 (ARRÊT) si un joueur du fond est « au bord du court » plus de 5 % du temps ou si
      un point retrouvé dans la vidéo n'a pas de squelettes ; squelette trouvé < 70 % : simple avertissement.
 
+  python3 controles/controle_suivi.py --ordre      -> BARRIÈRE « ordre des coups », APRÈS le 07 (lit 07_frappes.csv) :
+     code de sortie 1 (ARRÊT) si un point gardé (« oui » ou « oui sauf 1 frappe ») a un coup placé avant le
+     précédent, ou moins de 0,3 s après un service (le point entier serait décalé, ex. ancien point 4).
+
 Résultat : tableau à l'écran + resultats/controle_suivi_06.jpg
 """
+import csv
 import json
 import sys
 from pathlib import Path
@@ -40,6 +45,25 @@ AVANT = RESULTATS / '06_squelettes_avant_b'
 MAX_PLANCHE = 16
 SEUIL_BORD = 0.05                # --barriere : joueur du fond « au bord du court » plus de 5 % du temps -> ARRÊT
 SEUIL_VUS = 0.70                 # --barriere : squelette trouvé moins de 70 % du temps -> simple avertissement
+ECART_MIN_RETOUR = 0.3           # --ordre : écart minimal entre un service et le coup suivant (même valeur que le 07)
+
+# --ordre : barrière « ordre des coups », à lancer APRÈS le 07 (code de sortie 1 = ARRÊTER la chaîne)
+if '--ordre' in sys.argv:
+    par_point = {}
+    for r in csv.DictReader(open(RESULTATS / '07_frappes.csv', encoding='utf-8-sig'), delimiter=';'):
+        par_point.setdefault(int(r['point']), []).append(r)
+    gardes = {n: L for n, L in par_point.items() if L[0]['point_fiable'] in ('oui', 'oui sauf 1 frappe')}
+    fautifs = []
+    for n, L in sorted(gardes.items()):
+        L.sort(key=lambda r: int(r['rang']))
+        for a, b in zip(L, L[1:]):
+            ecart = float(b['t_impact_s']) - float(a['t_impact_s'])
+            if ecart < (ECART_MIN_RETOUR if a['type'] == 'Service' else 0.0):
+                fautifs.append(f"{n} (coup {a['rang']} -> {b['rang']} : {ecart:+.2f} s)")
+    print(f'BARRIÈRE ORDRE DES COUPS : {len(gardes)} points gardés par le 07')
+    print('  ARRÊT si non vide : points gardés avec des coups dans le désordre : '
+          + (', '.join(fautifs) if fautifs else 'aucun'))
+    sys.exit(1 if fautifs else 0)
 
 
 def bord_du_court(kp):

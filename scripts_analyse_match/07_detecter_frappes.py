@@ -6,8 +6,11 @@ On cherche donc les instants dans la vidéo avec deux signaux :
   - le BRUIT DE LA BALLE : une montée brusque d'énergie du son entre 1,5 et 7 kHz.
 Puis une PROGRAMMATION DYNAMIQUE place les N coups du MCP : chacun sur un pic du bon joueur, dans
 l'ordre, avec 0,45 à 3 s entre deux coups, de façon à maximiser la somme des signaux.
-Le service est ensuite recalé sur l'instant où le poignet droit est le plus haut (sinon on prendrait
-le lancer de balle, ~1 s trop tôt).
+Pour le SERVICE, la vitesse du poignet reçoit un gros bonus aux instants où le poignet droit du serveur est au
+plus haut, au-dessus de la tête (étape 3b). Avant, un faux pic de vitesse au changement de plan pouvait
+attirer le service au tout début du passage, et tout le point était décalé d'un coup (ex. point 4 : le
+retour placé 0,5 s AVANT le service). Si le service ne tombe pas sur un bras levé (bras levé pas vu), il est
+recalé comme avant sur l'instant où le poignet droit est le plus haut.
 Les autres coups sont recalés sur le SON (étape 4b) : le poignet va le plus vite APRÈS le contact, pendant
 l'accompagnement (mesuré à la main sur le point 18 : en moyenne 1,6 image trop tard, jusqu'à 8). On prend le pop
 de raquette le plus proche du pic du poignet (détecteur fin, 2-8 kHz), moins le retard du son sur l'image (1 image).
@@ -16,7 +19,8 @@ trop éloignées (> 2 s) sont marquées « a_verifier » : l'une a sans doute é
 Qui est en bas de l'image : au début de chaque point, le serveur est celui dont le poignet droit monte
 au-dessus de la tête ; tous les points votent pour le côté de départ, puis on suit les changements de côté.
 Contrôle qualité : un point est « fiable » si toutes ses frappes (hors service) ont un signal net (score
-≥ 0,9) sur une image valide ; sinon une frappe a pu être mal placée et décaler les suivantes. Pour les services,
+≥ 0,9) sur une image valide, et si ses coups sont DANS L'ORDRE (chaque coup après le précédent, et au moins
+0,3 s entre un service et le coup suivant : sinon tout le point est sans doute décalé -> « non ») ; sinon une frappe a pu être mal placée et décaler les suivantes. Pour les services,
 on vérifie seulement que le serveur suivi est à un endroit possible (colonne position_plausible) : sinon le suivi
 s'est accroché à quelqu'un d'autre (ex. point 121 : l'arbitre de chaise au lieu du serveur).
 Si UNE seule frappe est faible (pas un service, image valide, seul le score est bas), le point est gardé avec
@@ -45,6 +49,7 @@ AVANT_SON, APRES_SON = 8, 5    # fenêtre où l'on cherche le pop de raquette au
 RETARD_SON = 1                 # retard du son sur l'image dans la vidéo (images), mesuré sur le point 18
 ECART_MIN, ECART_MAX = 0.6, 2.0   # écart plausible entre deux frappes consécutives d'un échange (s)
 ECART_MIN_RETOUR = 0.3         # sauf service -> retour : sur un service rapide, le retour arrive dès ~0,4 s
+BONUS_BRAS_LEVE = 6.0          # bonus du signal d'un SERVICE là où le poignet droit du serveur est au plus haut (3b)
 video = Video()
 points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
@@ -131,19 +136,20 @@ def recaler_sur_son(t_poignet, pops):
     return float(proches[np.argmin(np.abs(proches - t_poignet))]) - RETARD_SON / FPS, 'son'
 
 
-def placer(sig, cotes, ecarts):
-    """Programmation dynamique. sig[c] = score de chaque image pour le joueur c ; cotes = joueur de chaque coup ;
-    ecarts[k] = (min, max) en s entre le coup k et le coup k+1. Renvoie l'image choisie pour chaque coup."""
-    N, T, NEG = len(cotes), sig.shape[1], -1e9
+def placer(sigs, ecarts):
+    """Programmation dynamique. sigs[k] = score de chaque image pour le coup k (vitesse du poignet du frappeur,
+    ou bras levé du serveur pour un service) ; ecarts[k] = (min, max) en s entre le coup k et le coup k+1.
+    Renvoie l'image choisie pour chaque coup."""
+    N, T, NEG = len(sigs), len(sigs[0]), -1e9
     D = np.full((N, T), NEG); B = np.zeros((N, T), int)
-    D[0] = sig[cotes[0]]                                  # D[k, i] = meilleur total si le coup k tombe à l'image i
+    D[0] = sigs[0]                                        # D[k, i] = meilleur total si le coup k tombe à l'image i
     for k in range(1, N):
         gmin, gmax = int(ecarts[k - 1][0] * FPS), int(ecarts[k - 1][1] * FPS)
         for i in range(gmin, T):
             lo, hi = max(0, i - gmax), i - gmin
             j = lo + int(np.argmax(D[k - 1, lo:hi + 1]))  # meilleur coup précédent placé 0,45 à 3 s avant
             if D[k - 1, j] > NEG / 2:
-                D[k, i] = D[k - 1, j] + sig[cotes[k]][i]; B[k, i] = j
+                D[k, i] = D[k - 1, j] + sigs[k][i]; B[k, i] = j
     i = int(np.argmax(D[-1]))
     if D[-1, i] < NEG / 2:
         return None
@@ -178,7 +184,7 @@ else:                                                                # aucun ser
           f"{'en bas' if j1_en_bas_depart else 'en haut'} au début du match, d'après J1_EN_BAS_PAR_DEFAUT (à vérifier)")
 
 # 2) placement des frappes, point par point
-lignes, ambigus, graphique = [], [], None
+lignes, ambigus, desordre, graphique = [], [], [], None
 for num in nums:
     T_all, KP_all, PAS_all, passages = charger(num)
     coups = points[num]['coups']
@@ -218,17 +224,35 @@ for num in nums:
             i = int(round((ti - t[0]) * FPS)); bonus[max(0, i - 3):i + 4] = 0.5
         sig = sig + bonus
         cotes = [cote[coups[k]['joueur']] for k in idx_coups]
+        # 3b) signal de chaque coup. Pour un SERVICE : la vitesse du poignet seule ne suffit pas (un faux pic au
+        #     changement de plan l'attirait au début du passage, ex. point 4) ; on ajoute un gros BONUS aux instants
+        #     où le poignet droit du serveur est au plus haut au-dessus de la tête (pics de hauteur > 0,3 tronc,
+        #     au moins 1 s entre deux, image valide). Pas d'interdiction ailleurs : si le bras levé n'est pas vu
+        #     (ex. point 23, 1re balle), le service reste placé sur la vitesse du poignet, puis recalé (étape 4).
+        sigs, bras_leve = [], {}
+        for k, c in zip(idx_coups, cotes):
+            s = sig[c]
+            if coups[k]['type'] == 'Service':
+                h = np.nan_to_num(np.array([hauteur_poignet_droit(x) for x in kp[:, c]]), nan=-9.0)
+                pics, _ = find_peaks(h, height=0.3, distance=int(FPS))
+                pics = pics[valides[c][pics]]
+                s = s.copy()
+                s[pics] += BONUS_BRAS_LEVE
+                bras_leve[k] = set(pics.tolist())                     # images « bras levé » de ce service
+            sigs.append(s)
         ecarts = [(0.45, 3.0)] * (len(idx_coups) - 1)
         if len(plan) == 1 and faute_1re and len(idx_coups) > 1:
             ecarts[0] = (5.0, 40.0)                                   # 15 à 25 s entre 1re et 2e balle
-        res = placer(sig, cotes, ecarts)
+        res = placer(sigs, ecarts)
         if res is None:
             continue
         fins = pops_fins(t[0], t[-1])                                 # pops du détecteur fin (étape 4b)
         lignes_passage = []
         for i, k, c in zip(res, idx_coups, cotes):
             tt = float(t[i])
-            if coups[k]['type'] == 'Service':                         # 4) recalage du service
+            if coups[k]['type'] == 'Service' and i in bras_leve[k]:   # 4) service déjà sur le bras levé (3b)
+                t_poignet, recalage = tt, 'service'
+            elif coups[k]['type'] == 'Service':                       # 4) recalage du service (ancienne méthode)
                 fen = np.where((t >= tt - 0.4) & (t <= tt + 1.6))[0]
                 hs = [(hauteur_poignet_droit(kp[j, c]), j) for j in fen]
                 hs = [x for x in hs if np.isfinite(x[0])]
@@ -271,8 +295,15 @@ for num in nums:
     une_seule = (complet and len(faibles) == 1 and faibles[0]['type'] != 'Service' and faibles[0]['image_valide'])
     if une_seule:
         faibles[0]['a_verifier'] = 'oui'
+    # GARDE-FOU « ordre des coups » : un coup placé avant le précédent, ou moins de 0,3 s après un service,
+    # veut dire que tout le point est sans doute décalé d'un coup -> point « non » (pas seulement a_verifier)
+    dans_l_ordre = all(b['t_impact_s'] - a['t_impact_s'] >= (ECART_MIN_RETOUR if a['type'] == 'Service' else 0.0)
+                       for a, b in zip(lignes_point, lignes_point[1:]))
+    if not dans_l_ordre:
+        desordre.append(num)
     for l in lignes_point:
-        l['point_fiable'] = 'oui' if complet and not faibles else ('oui sauf 1 frappe' if une_seule else 'non')
+        l['point_fiable'] = ('non' if not dans_l_ordre else 'oui' if complet and not faibles
+                             else 'oui sauf 1 frappe' if une_seule else 'non')
     lignes += lignes_point
 
 with open(RESULTATS / '07_frappes.csv', 'w', newline='', encoding='utf-8-sig') as f:
@@ -281,6 +312,7 @@ fiables = {l['point'] for l in lignes if l['point_fiable'] == 'oui'}
 sauf1 = {l['point'] for l in lignes if l['point_fiable'] == 'oui sauf 1 frappe'}
 print(f"{len(lignes)} frappes placées sur {len({l['point'] for l in lignes})} points ; points fiables : {len(fiables)} ; "
       f"fiables sauf 1 frappe : {len(sauf1)} ; points ambigus ignorés : {ambigus}")
+print(f"garde-fou « ordre des coups » : {len(desordre)} point(s) mis en « non » : {desordre if desordre else 'aucun'}")
 
 # graphique de contrôle d'un point : vitesse du poignet des 2 joueurs, impacts sonores, frappes placées
 try:

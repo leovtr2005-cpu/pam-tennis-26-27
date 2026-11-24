@@ -1,0 +1,12 @@
+﻿point;verdict (meilleur / egal / pire);remarque
+13;egal;
+46;egal;point non fiable avant et après (hors dataset)
+48;egal;
+117;egal;
+128;egal;
+131;egal;
+160;egal;
+167;meilleur;avant : service placé sur un changement de plan (image floue) ; après : vrai service, 0,52 s avant le retour
+194;egal;
+244;egal;point non fiable avant et après (hors dataset)
+218;indécis;on ne sait pas quelle balle est la bonne (2e service à 10479,50 s ou 10484,26 s) : point écarté (non fiable)

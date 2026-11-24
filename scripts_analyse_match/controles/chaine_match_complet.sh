@@ -23,5 +23,9 @@ python3 controles/controle_suivi.py --barriere >> $LOG 2>&1 \
 for s in 07_detecter_frappes.py 09b_dataset_complet.py 09c_planches_impact.py; do
   echo "=== $s $(date)" >> $LOG
   python3 -u $s >> $LOG 2>&1 || { echo "=== ÉCHEC de $s $(date) : chaîne arrêtée" >> $LOG; exit 1; }
+  if [ $s = 07_detecter_frappes.py ]; then                 # 3b) barrière « ordre des coups », après le 07
+    python3 controles/controle_suivi.py --ordre >> $LOG 2>&1 \
+      || { echo "=== BARRIÈRE ORDRE : chaîne ARRÊTÉE $(date) (liste des points ci-dessus)" >> $LOG; exit 1; }
+  fi
 done
 echo "=== chaîne terminée $(date)" >> $LOG
