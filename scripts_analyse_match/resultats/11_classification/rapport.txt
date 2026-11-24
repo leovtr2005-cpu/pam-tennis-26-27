@@ -1,0 +1,76 @@
+ÉTAPE 11 – classification du type de coup (forêt aléatoire, validation croisée par point)
+1135 frappes dans le dataset, 214 points
+
+--- 4 classes (Service 287, Coup droit 366, Revers 350, Slice 86)
+Version A : squelette à l impact seul (34 nombres) : 1089 frappes
+  modèle     : exactitude 85.0% (par morceau : 85.0% ± 1.3%) · exactitude équilibrée 75.8%
+  base naïve : exactitude 33.6% · exactitude équilibrée 25.0%  (toujours « Coup droit »)
+Version B : fenêtre de 26 images (884 nombres) : 1089 frappes
+  modèle     : exactitude 88.9% (par morceau : 88.9% ± 1.9%) · exactitude équilibrée 82.5%
+  base naïve : exactitude 33.6% · exactitude équilibrée 25.0%  (toujours « Coup droit »)
+
+--- Essai principal : version B, 4 classes
+              precision    recall  f1-score   support
+
+     Service      0.982     0.958     0.970       287
+  Coup droit      0.888     0.891     0.889       366
+      Revers      0.868     0.917     0.892       350
+       Slice      0.639     0.535     0.582        86
+
+    accuracy                          0.889      1089
+   macro avg      0.844     0.825     0.833      1089
+weighted avg      0.887     0.889     0.887      1089
+
+Matrice de confusion (lignes = vraie classe, colonnes = classe prédite) :
+                Service Coup droit     Revers      Slice
+Service             275          5          5          2
+Coup droit            2        326         25         13
+Revers                3         15        321         11
+Slice                 0         21         19         46
+
+--- Slices : où vont-ils ? (version B, 4 classes)
+  Slice CD      ( 32) : Service 0 · Coup droit 16 · Revers 2 · Slice 14
+  Slice revers  ( 54) : Service 0 · Coup droit 5 · Revers 17 · Slice 32
+
+--- Les 10 entrées les plus utiles au modèle (version B)
+  poignet D y image +0             0.0174
+  poignet G y image -10            0.0136
+  poignet G y image -7             0.0132
+  poignet G y image -14            0.0115
+  coude D y image +0               0.0111
+  poignet G y image -12            0.0099
+  poignet G y image -15            0.0098
+  coude G y image -13              0.0094
+  poignet G y image -8             0.0088
+  poignet G x image -11            0.0086
+  par articulation (somme sur les 26 images et x/y) : poignet G 0.17, coude G 0.10, poignet D 0.09, nez 0.09, hanche D 0.07, hanche G 0.06
+
+--- Sans les frappes a_verifier (171 retirées)
+Version B, 4 classes : 918 frappes
+  modèle     : exactitude 92.4% (par morceau : 92.4% ± 2.0%) · exactitude équilibrée 83.5%
+  base naïve : exactitude 32.9% · exactitude équilibrée 25.0%  (toujours « Coup droit »)
+
+--- 5 classes (avec « Autre » : 46 frappes)
+Version B, 5 classes : 1135 frappes
+  modèle     : exactitude 85.9% (par morceau : 85.9% ± 3.5%) · exactitude équilibrée 68.5%
+  base naïve : exactitude 32.2% · exactitude équilibrée 20.0%  (toujours « Coup droit »)
+              precision    recall  f1-score   support
+
+     Service      0.979     0.958     0.968       287
+  Coup droit      0.858     0.893     0.876       366
+      Revers      0.847     0.920     0.882       350
+       Slice      0.634     0.523     0.573        86
+       Autre      0.273     0.130     0.176        46
+
+    accuracy                          0.859      1135
+   macro avg      0.718     0.685     0.695      1135
+weighted avg      0.845     0.859     0.850      1135
+
+--- Appris sur un joueur, testé sur l autre (version B, 4 classes)
+Appris sur Djokovic (547), testé sur Alcaraz : 542 frappes
+  modèle     : exactitude 84.9% · exactitude équilibrée 74.4%
+  base naïve : exactitude 30.8% · exactitude équilibrée 25.0%  (toujours « Revers »)
+Appris sur Alcaraz (542), testé sur Djokovic : 547 frappes
+  modèle     : exactitude 88.1% · exactitude équilibrée 80.4%
+  base naïve : exactitude 32.2% · exactitude équilibrée 25.0%  (toujours « Coup droit »)
+
