@@ -45,10 +45,10 @@ Slice                 0         22         17         44
   nez x image -4                   0.0085
   par articulation (somme sur les 26 images et x/y) : poignet G 0.18, coude G 0.10, poignet D 0.09, nez 0.08, hanche D 0.07, hanche G 0.07
 
---- Sans les frappes a_verifier (147 retirées)
-Version B, 4 classes : 938 frappes
-  modèle     : exactitude 93.9% (par morceau : 93.9% ± 3.3%) · exactitude équilibrée 85.8%
-  base naïve : exactitude 32.8% · exactitude équilibrée 25.0%  (toujours « Coup droit »)
+--- Sans les frappes a_verifier (168 retirées)
+Version B, 4 classes : 917 frappes
+  modèle     : exactitude 93.6% (par morceau : 93.6% ± 1.8%) · exactitude équilibrée 85.6%
+  base naïve : exactitude 33.3% · exactitude équilibrée 25.0%  (toujours « Coup droit »)
 
 --- 5 classes (avec « Autre » : 47 frappes)
 Version B, 5 classes : 1132 frappes

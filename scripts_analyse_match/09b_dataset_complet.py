@@ -1,7 +1,7 @@
 """ÉTAPE 9b – Le dataset COMPLET : une ligne par frappe, 6 médias par frappe, et sa documentation.
 
 Version enrichie du script 09 (qui reste utilisable tel quel). Pour chaque frappe placée par le script 07 :
-  - annotations.csv (35 colonnes) : l'essentiel, pour quelqu'un qui découvre le dataset ;
+  - annotations.csv (36 colonnes) : l'essentiel, pour quelqu'un qui découvre le dataset ;
     details_techniques.csv (28 colonnes) : tout le reste ; les deux fichiers se relient par la colonne id.
     L'UNITÉ est dans le nom de chaque colonne (_s, _m, _px, _tronc_par_s, _0a1, _nb…) ;
     dictionnaire_donnees.csv décrit chaque colonne des deux fichiers ;
@@ -17,6 +17,14 @@ Version enrichie du script 09 (qui reste utilisable tel quel). Pour chaque frapp
 Toutes les fenêtres sont repérées par le NUMÉRO D'IMAGE dans la vidéo (temps x 25), comme le script 06 :
 les squelettes et les images des clips correspondent donc image par image.
 Ce qui dépend des joueurs (droitier/gaucher, revers à une ou deux mains) est dans commun.py (MAINS, REVERS).
+
+CONTRÔLE DE VRAISEMBLANCE : une frappe aux valeurs impossibles passe en a_verifier = oui, même si le 07 ne l'a
+pas signalée : joueur en gros plan (taille > 350 px : ce n'est pas la caméra principale), vitesse du poignet
+> 80 tronc/s, frappeur hors de x = -2..13 m, frappeur et adversaire du même côté du filet, serveur DANS le court
+(1 m < y < 22,77 m). La colonne raison_a_verifier dit pourquoi, pour TOUTES les frappes a_verifier (y compris
+celles signalées par le 07 : écart anormal avec la frappe voisine, ou signal du poignet faible).
+verifie_a_la_main est rempli à partir des contrôles déjà faits : « étiquette OK » pour les frappes du contrôle
+visuel (controle_etiquettes/liste_graine_2026.csv), « impact mesuré » pour celles de planches_impact/impact_reel.csv.
 
 Par défaut on ne garde que les points FIABLES (script 07) ; GARDER_DOUTEUX = True pour tout garder.
 Les médias déjà faits sont sautés (on peut arrêter et relancer) ; le CSV est toujours réécrit.
@@ -40,6 +48,13 @@ LONG = 30                        # fenêtre longue : 61 images, impact à l'indi
 ZOOM = 256                       # côté des images zoomées, en pixels
 SR = 16000                       # fréquence du son extrait (comme le script 07)
 LARG, LONGUEUR = 10.97, 23.77    # dimensions du court (repère du script 05)
+# contrôle de vraisemblance : au-delà, la frappe passe en a_verifier = oui (voir raison_a_verifier)
+TAILLE_MAX_PX = 350              # joueur plus grand : gros plan, pas la caméra principale
+VITESSE_MAX = 80                 # vitesse du poignet (tronc/s) au-delà : saut du squelette, pas un geste
+X_MIN, X_MAX = -2.0, 13.0        # position latérale possible du frappeur (m)
+SERVICE_Y = (1.0, LONGUEUR - 1.0)  # serveur à plus d'1 m à l'intérieur du court : impossible
+# frappes au delà desquelles le 07 juge un écart anormal (mêmes valeurs que le 07, étape 4c)
+ECART_MIN, ECART_MAX, ECART_MIN_RETOUR, SEUIL_FIABLE = 0.6, 2.0, 0.3, 0.9
 
 video = Video()
 points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
@@ -48,6 +63,17 @@ H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_me
 toutes = list(csv.DictReader(open(RESULTATS / '07_frappes.csv', encoding='utf-8-sig'), delimiter=';'))
 toutes = [f for f in toutes if POINTS is None or int(f['point']) in POINTS]
 frappes = toutes if GARDER_DOUTEUX else [f for f in toutes if f['point_fiable'] in ('oui', 'oui sauf 1 frappe')]
+
+
+def lire_si_existe(chemin):
+    return list(csv.DictReader(open(chemin, encoding='utf-8-sig'), delimiter=';')) if chemin.exists() else []
+
+
+# contrôles faits à la main (pour verifie_a_la_main)
+etiquette_ok = {l['id'] for l in lire_si_existe(RESULTATS / 'controle_etiquettes' / 'liste_graine_2026.csv')
+                if l['joueur_correct'] == 'oui' and l['type_coup_correct'] == 'oui'}
+impact_mesure = {l['id'] for l in lire_si_existe(RESULTATS / 'planches_impact' / 'impact_reel.csv')
+                 if l.get('image_contact_absolue', '').strip() or l.get('image_contact_reelle', '').strip()}
 
 sortie = RESULTATS / '09b_dataset_complet'
 DOSSIERS = {'brut': 'clips_bruts', 'annote': 'clips_annotes', 'zoom': 'clips_zoom', 'images': 'images_impact'}
@@ -60,7 +86,7 @@ for d in DOSSIERS.values():
 A, D = 'annotations.csv', 'details_techniques.csv'
 J1, J2 = JOUEURS['1'], JOUEURS['2']
 COLONNES = [
-    # ---- annotations.csv : l'essentiel (35 colonnes)
+    # ---- annotations.csv : l'essentiel (36 colonnes)
     (A, 'id', 'identification', '', 'frappe_PPP_CC : numéro du point (3 chiffres) et rang du coup dans le point '
      '(2 chiffres) ; relie les 2 fichiers, les médias et les .npz', 'fiable'),
     (A, 'point', 'identification', '', 'numéro du point dans le Match Charting Project (MCP)', 'fiable'),
@@ -100,9 +126,14 @@ COLONNES = [
      "toutes les frappes du MCP placées avec un signal net ; « oui sauf 1 frappe » = une seule frappe a un signal "
      "faible (ce n'est pas un service et son image est valide) : le point est gardé et cette frappe est marquée "
      "a_verifier = oui ; non = point écarté du dataset (sauf avec GARDER_DOUTEUX)", 'moyen'),
-    (A, 'a_verifier', 'qualite', 'oui/non', 'frappe suspecte (script 07, étape 4c) : écart avec la frappe voisine '
-     "de l'échange < 0,6 s ou > 2 s, donc une des deux a sans doute été placée sur le mauvais geste ; à contrôler sur "
-     'video_squelette avant de s en servir', 'moyen (repère des erreurs grossières, pas toutes)'),
+    (A, 'a_verifier', 'qualite', 'oui/non', 'frappe suspecte, à contrôler sur video_squelette avant de s en servir : '
+     "signalée par le script 07 (écart anormal avec la frappe voisine, ou signal du poignet faible) OU valeur "
+     "impossible (contrôle de vraisemblance du 09b) ; le pourquoi est dans raison_a_verifier",
+     'moyen (repère des erreurs grossières, pas toutes)'),
+    (A, 'raison_a_verifier', 'qualite', '', "pourquoi a_verifier = oui (vide sinon), raisons séparées par « + » (pas « ; », séparateur du CSV) : "
+     "écart anormal avec le coup précédent / suivant (07) ; signal du poignet faible (07) ; gros plan (taille > "
+     f"{TAILLE_MAX_PX} px) ; vitesse du poignet > {VITESSE_MAX} ; x hors de [{X_MIN:g} ; {X_MAX:g}] m ; frappeur et "
+     f"adversaire du même côté du filet ; serveur dans le court ({SERVICE_Y[0]:g} m < y < {SERVICE_Y[1]:g} m)", 'fiable'),
     (A, 'confiance_squelette_0a1', 'qualite', '0 à 1', 'confiance moyenne des 17 articulations du frappeur sur les '
      'images de la fenêtre qui ont un squelette', 'fiable'),
     (A, 'images_squelette_manquantes_nb', 'qualite', 'nombre (sur 26)', 'images de la fenêtre (26) sans squelette du '
@@ -114,7 +145,9 @@ COLONNES = [
     (A, 'video_brute', 'fichiers', 'chemin', 'clip 1920x1080, 26 images, avec le son, sans dessin', ''),
     (A, 'video_squelette', 'fichiers', 'chemin', 'même clip avec squelette du frappeur, identifiant, joueur, coup, IMPACT', ''),
     (A, 'video_zoom', 'fichiers', 'chemin', 'clip 256x256 sur le frappeur, cadre fixe sur les 26 images (cadre_video_px), sans dessin', ''),
-    (A, 'verifie_a_la_main', 'qualite', '', "vide : à remplir par l'équipe après vérification sur video_squelette", ''),
+    (A, 'verifie_a_la_main', 'qualite', '', "contrôles faits à la main : « étiquette OK » (joueur et type de coup "
+     "vérifiés, controle_etiquettes/liste_graine_2026.csv), « impact mesuré » (contact balle-raquette noté image par "
+     "image, planches_impact/impact_reel.csv) ; vide = pas encore vérifiée, à compléter par l'équipe", ''),
     # ---- details_techniques.csv : tout le reste (28 colonnes)
     (D, 'id', 'identification', '', 'même identifiant que dans annotations.csv', 'fiable'),
     (D, 'cote_image', 'identification', '', 'bas ou haut de l image : côté du frappeur déduit par le script 07',
@@ -413,6 +446,36 @@ for f in frappes:
         tailles = tailles[(court[:, [0, 15, 16], 2] > 0.3).all(1)]
     taille = np.median(tailles) if len(tailles) else None
 
+    # pourquoi vérifier cette frappe ? 1) ce qu'a signalé le 07 (on retrouve la raison avec ses propres règles)
+    raisons = []
+    du_point = sorted((g for g in toutes if int(g['point']) == num), key=lambda g: int(g['rang']))
+    k_r = [int(g['rang']) for g in du_point].index(rang)
+    if f.get('a_verifier') == 'oui':
+        for a, b_, sens in ((du_point[k_r - 1] if k_r > 0 else None, f, 'précédent'),
+                            (f, du_point[k_r + 1] if k_r + 1 < len(du_point) else None, 'suivant')):
+            if a is None or b_ is None or a['balle'] == '1re (faute)':
+                continue
+            ecart = float(b_['t_impact_s']) - float(a['t_impact_s'])
+            if not (ECART_MIN_RETOUR if a['type'] == 'Service' else ECART_MIN) <= ecart <= ECART_MAX:
+                raisons.append(f'écart anormal avec le coup {sens} ({ecart:.2f} s)')
+        if f['type'] != 'Service' and (float(f['score']) < SEUIL_FIABLE or f['image_valide'] != 'True'):
+            raisons.append(f"signal du poignet faible (score {float(f['score']):.2f})")
+        if not raisons:
+            raisons.append('signalée par le script 07')
+    # 2) contrôle de vraisemblance : valeurs impossibles pour une frappe filmée par la caméra principale
+    if taille is not None and taille > TAILLE_MAX_PX:
+        raisons.append(f'gros plan (taille {taille:.0f} px)')
+    if vmax is not None and vmax > VITESSE_MAX:
+        raisons.append(f'vitesse du poignet {vmax:.0f} tronc/s')
+    if p_f is not None and not X_MIN <= p_f[0] <= X_MAX:
+        raisons.append(f'x = {p_f[0]:.1f} m hors du court')
+    if p_f is not None and p_a is not None and (p_f[1] < LONGUEUR / 2) == (p_a[1] < LONGUEUR / 2):
+        raisons.append(f'frappeur et adversaire du même côté (y {p_f[1]:.1f} et {p_a[1]:.1f} m)')
+    if cp['type'] == 'Service' and p_f is not None and SERVICE_Y[0] < p_f[1] < SERVICE_Y[1]:
+        raisons.append(f'serveur dans le court (y {p_f[1]:.1f} m)')
+    verifie = ' + '.join(x for x, ok in (('étiquette OK', ident in etiquette_ok),
+                                          ('impact mesuré', ident in impact_mesure)) if ok)
+
     # qualité
     avec_sq = np.isfinite(court[:, 0, 0])
     conf = court[avec_sq][:, :, 2].mean() if avec_sq.any() else None
@@ -451,9 +514,10 @@ for f in frappes:
         'adversaire_y_m': arrondi(p_a[1]) if p_a is not None else '',
         'vitesse_poignet_tronc_par_s': arrondi(vmax), 'hauteur_poignet_tronc': arrondi(haut),
         'taille_joueur_px': arrondi(taille, 0),
-        'point_fiable': f['point_fiable'], 'a_verifier': f.get('a_verifier', ''),
+        'point_fiable': f['point_fiable'], 'a_verifier': 'oui' if raisons else 'non',
+        'raison_a_verifier': ' + '.join(raisons),
         'confiance_squelette_0a1': arrondi(conf),
-        **fichiers, 'verifie_a_la_main': '',
+        **fichiers, 'verifie_a_la_main': verifie,
         # details_techniques.csv
         'cote_image': 'bas' if c == 0 else 'haut', 'image_impact_num': n_imp,
         'ecart_coup_precedent_s': arrondi(prec), 'ecart_coup_suivant_s': arrondi(suiv),
@@ -601,12 +665,14 @@ x de 0 à 10,97 m (0 = couloir de gauche de l'image), y de 0 (ligne de fond du b
 ## Limites à connaître
 - **Temps** : l'instant de l'impact est le pop de la raquette le plus proche du pic de vitesse du poignet
   (script 07). Mesuré à la main sur le point 18 : la plupart des frappes sont à ± 1 image, mais quelques-unes
-  restent fausses de plusieurs images (mauvais pop choisi). Les frappes `a_verifier = oui` ont un écart anormal
-  avec leur voisine : la frappe a pu être placée sur le mauvais geste (voire hors du clip).
+  restent fausses de plusieurs images (mauvais pop choisi). Les frappes `a_verifier = oui` sont suspectes :
+  écart anormal avec leur voisine ou signal faible (script 07 : la frappe a pu être placée sur le mauvais geste,
+  voire hors du clip), ou valeur impossible (gros plan, vitesse du poignet aberrante, joueur hors du court, les
+  deux joueurs du même côté, serveur dans le court). La colonne `raison_a_verifier` dit pourquoi.
 - **Labels** : les labels de coup viennent du MCP (saisis à la main par des bénévoles) ; c'est le script 07
   qui les associe aux instants. Un point « non fiable » peut avoir des frappes décalées.
-  La colonne `verifie_a_la_main` (dernière colonne de `annotations.csv`) est à remplir après contrôle sur
-  la vidéo `video_squelette`.
+  La colonne `verifie_a_la_main` (dernière colonne de `annotations.csv`) indique les contrôles déjà faits
+  (« étiquette OK », « impact mesuré ») ; vide = pas encore vérifiée sur la vidéo `video_squelette`.
 - **Squelettes en 2D** : le joueur du haut fait environ 80 px de haut ; ses articulations sont moins précises,
   et l'estimateur (YOLO) peut inverser gauche et droite quand il est face à la caméra.
 - **Angles articulaires exclus** : l'angle du coude, la rotation des épaules et la flexion des genoux sont
@@ -638,8 +704,12 @@ frappes d'un même point se ressemblent trop pour être l'une dans l'entraîneme
 print(f"\n{len(lignes)} frappes sur {len({l['point'] for l in lignes})} point(s) -> {sortie}")
 print(f"  annotations.csv : {len(par_fichier[A])} colonnes ; details_techniques.csv : {len(par_fichier[D])} colonnes ; "
       f"dictionnaire : {len(COLONNES)} lignes")
-vides = {n: sum(l[n] == '' for l in lignes) for n in noms if n != 'verifie_a_la_main'}
+vides = {n: sum(l[n] == '' for l in lignes) for n in noms if n not in ('verifie_a_la_main', 'raison_a_verifier')}
 vides = {n: v for n, v in vides.items() if v}
 print('cases vides par colonne : ' + (', '.join(f'{n} {v}' for n, v in vides.items()) if vides else 'aucune'))
+signalees_07 = sum(f.get('a_verifier') == 'oui' for f in frappes)
+print(f"a_verifier = oui : {sum(l['a_verifier'] == 'oui' for l in lignes)} frappes ({signalees_07} signalées par le 07, "
+      f"{sum(l['a_verifier'] == 'oui' for l, f in zip(lignes, frappes) if f.get('a_verifier') != 'oui')} en plus "
+      f"par le contrôle de vraisemblance) ; verifie_a_la_main rempli : {sum(l['verifie_a_la_main'] != '' for l in lignes)}")
 print(f"son détecté : {sum(l['son_detecte'] == 'oui' for l in lignes)}/{len(lignes)} ; "
       f"images de squelette manquantes (total) : {sum(l['images_squelette_manquantes_nb'] for l in lignes)}")
