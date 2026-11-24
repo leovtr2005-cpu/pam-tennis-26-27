@@ -1,0 +1,31 @@
+﻿numero;id;joueur;type_coup;classe;a_verifier;joueur_correct;type_coup_correct;remarque
+1;frappe_058_03;Djokovic;Coup droit;Coup droit;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+2;frappe_156_10;Djokovic;Revers;Revers;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+3;frappe_231_01;Djokovic;Service;Service;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+4;frappe_239_01;Alcaraz;Service;Service;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+5;frappe_053_06;Djokovic;Coup droit;Coup droit;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+6;frappe_114_02;Alcaraz;Revers;Revers;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+7;frappe_201_01;Djokovic;Service;Service;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+8;frappe_260_06;Alcaraz;Revers;Revers;oui;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+9;frappe_223_03;Alcaraz;Revers;Revers;oui;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+10;frappe_212_06;Djokovic;Revers;Revers;oui;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+11;frappe_122_05;Djokovic;Revers;Revers;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+12;frappe_004_01;Djokovic;Service;Service;oui;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+13;frappe_040_02;Alcaraz;Revers;Revers;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+14;frappe_055_01;Djokovic;Service;Service;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+15;frappe_144_01;Alcaraz;Service;Service;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+16;frappe_051_04;Djokovic;Revers;Revers;oui;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+17;frappe_214_09;Djokovic;Revers;Revers;oui;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+18;frappe_010_01;Alcaraz;Service;Service;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+19;frappe_223_02;Djokovic;Service;Service;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+20;frappe_154_02;Djokovic;Service;Service;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+21;frappe_108_02;Alcaraz;Service;Service;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+22;frappe_187_09;Alcaraz;Amortie revers;Autre;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+23;frappe_127_08;Djokovic;Revers;Revers;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+24;frappe_169_07;Djokovic;Coup droit;Coup droit;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+25;frappe_173_05;Alcaraz;Coup droit;Coup droit;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+26;frappe_182_02;Djokovic;Coup droit;Coup droit;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+27;frappe_239_04;Djokovic;Revers;Revers;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+28;frappe_037_12;Alcaraz;Revers;Revers;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+29;frappe_166_05;Djokovic;Volée CD;Autre;oui;oui;oui;vérifié à la main sur planche_graine_2026.jpg
+30;frappe_044_04;Alcaraz;Revers;Revers;non;oui;oui;vérifié à la main sur planche_graine_2026.jpg
