@@ -76,7 +76,7 @@ Ces commandes sont écrites pour un Mac avec Homebrew. Le LISEZMOI est écrit po
 | Frappes dans le dataset | **1 135**, sur 214 points fiables (1 441 coups dans le MCP) |
 | Précision de l'instant d'impact, mesurée à la main sur les points 18 et 185 | **34/47** frappes à ±1 image (0,04 s), contre 16/47 avant le recalage sur le son |
 | Contrôle visuel des étiquettes (30 frappes tirées au hasard, graine 2026) | **30/30** joueurs justes, **30/30** types de coup justes |
-| Classification du type de coup (4 classes, fenêtre de 26 images) | **88,9 %** de bonnes réponses, **82,5 %** en exactitude équilibrée (balanced accuracy) (hasard : 33,6 %) |
+| Classification du type de coup (4 classes, fenêtre de 26 images) | **88,9 %** d'exactitude (base naïve (toujours Coup droit) : 33,6 %), **82,5 %** en exactitude équilibrée (balanced accuracy) (base naïve : 25,0 %) |
 
 Les détails de la classification sont dans `scripts_analyse_match/resultats/11_classification/rapport.txt`.
 
