@@ -1,0 +1,94 @@
+# PAM « IA pour le tennis » – ECAM 2026-27
+
+## Le but du projet
+On part de la vidéo du quart de finale **Djokovic–Alcaraz (Open d'Australie 2025)** et des statistiques du
+**Match Charting Project** (MCP, Tennis Abstract). Avec elles, on construit un **dataset de frappes labellisées** :
+pour chaque frappe, l'instant, le joueur, le type de coup, le squelette et un clip vidéo.
+Ensuite, une **forêt aléatoire** apprend à reconnaître le type de coup à partir du squelette seul.
+
+Pour aller plus loin, lire `scripts_analyse_match/LISEZMOI.txt` puis `scripts_analyse_match/commun.py`.
+Le sujet est dans `CDC-Sujet Pam-IA pour le tennis26-27.pdf`.
+
+## Le pipeline
+Les scripts se lancent dans l'ordre, depuis `scripts_analyse_match/`. Chacun lit les résultats des précédents
+et écrit les siens dans `scripts_analyse_match/resultats/`.
+
+| Script | Rôle | Entrée | Sortie (dans `resultats/`) |
+|---|---|---|---|
+| `00_verifier_installation.py` | Vérifier que Python, les bibliothèques, ffmpeg et Tesseract sont installés | – | message à l'écran |
+| `01_telecharger_video.py` | Télécharger la vidéo YouTube (inutile si la vidéo est déjà placée, voir plus bas) | lien YouTube | `../2_Video_match/match_000.mp4` |
+| `02_stats_mcp.py` | Télécharger et décoder les stats MCP, point par point et coup par coup | site Tennis Abstract | `02_points_mcp.json` (261 points) |
+| `03_decouper_passages_de_jeu.py` | Repérer les « passages de jeu » filmés par la caméra principale | vidéo | `03_passages.json` |
+| `04_relier_passages_aux_points.py` | Lire le score affiché (OCR) et relier chaque passage à un point du MCP | vidéo, 02, 03 | `04_passages_points.json`, `04_videos_brutes/` |
+| `05_calibrer_court.py` | Calculer l'homographie pixels → mètres à partir des lignes du court | vidéo | `05_homographie.json`, `05_controle_calibration.jpg` |
+| `06_squelettes.py` | Squelettes des deux joueurs (YOLO11, 17 articulations), image par image | vidéo, 04, 05 | `06_squelettes/point_XXX.npz` |
+| `07_detecter_frappes.py` | Placer chaque coup du MCP dans le temps (vitesse du poignet, puis recalage sur le son de l'impact) | vidéo, 02, 04, 05, 06 | `07_frappes.csv` |
+| `08_video_squelettes.py` | Une vidéo par point, avec le squelette du frappeur | vidéo, 06, 07 | `08_videos_points/` |
+| `09_dataset.py` | Première version, simple, du dataset | vidéo, 02, 06, 07 | `09_dataset/` |
+| `09b_dataset_complet.py` | **Le dataset complet** : annotations, détails techniques, squelettes, 6 médias par frappe, dictionnaire des données | vidéo, 02, 04, 05, 06, 07 | `09b_dataset_complet/` |
+| `09c_planches_impact.py` | Planches d'images pour mesurer à la main l'erreur sur l'instant d'impact | 09b, 07 | `planches_impact/` (dont `impact_reel.csv`) |
+| `10_video_resumee.py` | Le match réduit aux seuls moments des frappes | vidéo, 07, 08 | `10_match_resume.mp4`, `10_match_squelettes.mp4` |
+| `11_classification.py` | Reconnaître le type de coup à partir du squelette (forêt aléatoire, validation par point) | 09b | `11_classification/` (rapport, matrice de confusion, prédictions) |
+| `12_frappes_sans_mcp.py` | Trouver les frappes **sans** le MCP, puis comparer au 07 (essai, réglé sur le point 18) | 06, 07, vidéo (son) | `12_frappes_auto.csv` |
+| `controles/controle_suivi.py` | Vérifier que le 06 suit bien les joueurs, et pas l'arbitre de chaise | 04, 05, 06 | tableau à l'écran, `controle_suivi_06.jpg` |
+| `controles/chaine_match_complet.sh` | Enchaîner, sur tout le match : fin du 06 → contrôle du suivi (barrière) → 07 → 09b → 09c | – | `log_chaine_match_complet.txt` |
+
+`commun.py` regroupe les réglages partagés par tous les scripts : points à traiter, main de chaque joueur,
+lecture de la vidéo, etc.
+
+## Installer et lancer (macOS)
+Ces commandes sont écrites pour un Mac avec Homebrew. Le LISEZMOI est écrit pour Windows (winget).
+
+1. **Les outils système**
+   ```
+   brew install python@3.12 ffmpeg tesseract
+   ```
+2. **L'environnement Python.** Placez-vous dans `scripts_analyse_match/`, puis :
+   ```
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+   La commande `source .venv/bin/activate` est à relancer dans chaque nouveau terminal.
+3. **La vidéo**
+   - Placez le match complet, en **un seul fichier**, sous `2_Video_match/match_000.mp4`, à la racine du projet.
+   - `commun.py` va la chercher dans `../2_Video_match`.
+4. **Vérifier l'installation**
+   ```
+   python3 00_verifier_installation.py
+   ```
+5. **Faire un test rapide sur le point 18.** Dans `commun.py`, mettez `MORCEAUX = [0]` et `POINTS = [18]`.
+   Lancez ensuite les scripts un par un, par exemple :
+   ```
+   python3 02_stats_mcp.py
+   ```
+   et ainsi de suite jusqu'au 09b.
+6. **Traiter le match entier.**
+   - Remettez `POINTS = None` dans `commun.py` et videz `resultats/`.
+   - Le 06 dure plusieurs heures. Branchez le Mac sur un chargeur puissant et empêchez la mise en veille :
+     ```
+     caffeinate -is python3 -u 06_squelettes.py
+     ```
+
+## Résultats clés (match entier)
+| Mesure | Résultat |
+|---|---|
+| Frappes dans le dataset | **1 135**, sur 214 points fiables (1 441 coups dans le MCP) |
+| Précision de l'instant d'impact, mesurée à la main sur les points 18 et 185 | **34/47** frappes à ±1 image (0,04 s), contre 16/47 avant le recalage sur le son |
+| Contrôle visuel des étiquettes (30 frappes tirées au hasard, graine 2026) | **30/30** joueurs justes, **30/30** types de coup justes |
+| Classification du type de coup (4 classes, fenêtre de 26 images) | **88,9 %** de bonnes réponses, **82,5 %** en précision équilibrée (hasard : 33,6 %) |
+
+Les détails de la classification sont dans `scripts_analyse_match/resultats/11_classification/rapport.txt`.
+
+## Ce qui n'est pas dans ce dépôt
+Ces fichiers sont trop lourds pour git et sont exclus par `.gitignore` :
+
+| Élément | Taille | Où le trouver |
+|---|---|---|
+| La vidéo du match (`2_Video_match/`) | ≈ 3,3 Go | Sur YouTube : https://www.youtube.com/watch?v=ATI9B7ZLof8 (lien aussi dans `Match Alcaraz-Djokovic.url`). On peut la télécharger avec `yt-dlp`, ou avec le script 01. |
+| Le dataset et tous les résultats (`resultats/`), dont `09b_dataset_complet/` | ≈ 1,3 Go pour le dataset | À regénérer en lançant le pipeline, ou à demander à l'équipe. Seuls quelques résultats sont suivis dans git : `impact_reel.csv`, le contrôle des étiquettes et les résultats du 11. |
+| Les poids YOLO (`yolo11n.pt`, `yolo11s-pose.pt`) | ≈ 25 Mo (5 + 19 Mo) | Téléchargés **automatiquement** par la bibliothèque `ultralytics` au premier lancement du 06. |
+| L'environnement Python (`.venv/`) | ≈ 1,3 Go | À recréer avec l'étape 2 ci-dessus. |
+
+Les stats MCP ne sont pas stockées non plus : le script 02 les télécharge depuis
+[Tennis Abstract](https://www.tennisabstract.com/charting/20250121-M-Australian_Open-QF-Novak_Djokovic-Carlos_Alcaraz.html).
