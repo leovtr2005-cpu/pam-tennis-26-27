@@ -573,7 +573,7 @@ for f in frappes:
         'adversaire_x_m': arrondi(p_a[0]) if p_a is not None else '',
         'adversaire_y_m': arrondi(p_a[1]) if p_a is not None else '',
         'vitesse_poignet_tronc_par_s': arrondi(vmax), 'hauteur_poignet_tronc': arrondi(haut),
-        'taille_joueur_px': arrondi(taille, 0),
+        'taille_joueur_px': '' if taille is None else int(round(taille)),     # entier : 178, pas 178.0
         'point_fiable': f['point_fiable'], 'a_verifier': 'oui' if raisons else 'non',
         'raison_a_verifier': ' + '.join(raisons),
         'confiance_squelette_0a1': arrondi(conf),
