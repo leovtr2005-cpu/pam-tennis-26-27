@@ -2,7 +2,7 @@
 
 Version enrichie du script 09 (qui reste utilisable tel quel). Pour chaque frappe placée par le script 07 :
   - annotations.csv (36 colonnes) : l'essentiel, pour quelqu'un qui découvre le dataset ;
-    details_techniques.csv (28 colonnes) : tout le reste ; les deux fichiers se relient par la colonne id.
+    details_techniques.csv (29 colonnes) : tout le reste ; les deux fichiers se relient par la colonne id.
     L'UNITÉ est dans le nom de chaque colonne (_s, _m, _px, _tronc_par_s, _0a1, _nb…) ;
     dictionnaire_donnees.csv décrit chaque colonne des deux fichiers ;
   - 6 médias, sur EXACTEMENT la fenêtre du squelette : 26 images (15 avant l'impact, 10 après),
@@ -102,28 +102,35 @@ for d in DOSSIERS.values():
 A, D = 'annotations.csv', 'details_techniques.csv'
 J1, J2 = JOUEURS['1'], JOUEURS['2']
 COLONNES = [
-    # ---- annotations.csv : l'essentiel (36 colonnes)
-    (A, 'id', 'identification', '', 'frappe_PPP_CC : numéro du point (3 chiffres) et rang du coup dans le point '
+    # ---- annotations.csv : l'essentiel (36 colonnes), dans l'ordre de lecture, par groupes
+    # repere
+    (A, 'id', 'repere', '', 'frappe_PPP_CC : numéro du point (3 chiffres) et rang du coup dans le point '
      '(2 chiffres) ; relie les 2 fichiers, les médias et les .npz', 'fiable'),
-    (A, 'point', 'identification', '', 'numéro du point dans le Match Charting Project (MCP)', 'fiable'),
-    (A, 'rang_coup', 'identification', '', 'rang du coup dans la liste MCP du point (un 1er service faute compte)', 'fiable'),
-    (A, 'joueur', 'identification', '', 'le frappeur (MCP)', 'fiable'),
-    (A, 'adversaire', 'identification', '', "l'autre joueur", 'fiable'),
-    (A, 't_impact_s', 'temps', 's', "instant de l'impact depuis le début de la vidéo (script 07)", 'moyen (± 1 image)'),
-    (A, 't_impact_video_hms', 'temps', 'h:mm:ss.cc', 't_impact_s au format lecteur vidéo, pour retrouver la frappe '
-     'à la main', 'moyen (± 1 image)'),
-    (A, 'type_coup', 'coup', '', 'type de coup du MCP (18 types)', 'fiable'),
-    (A, 'classe', 'coup', '', 'type de coup regroupé en 5 classes : Service, Coup droit, Revers, Slice, Autre', 'fiable'),
-    (A, 'direction', 'coup', '', 'direction du coup (MCP) : vers CD, milieu, vers revers ; service : extérieur, '
-     'au corps, au T', 'fiable'),
-    (A, 'profondeur', 'coup', '', 'profondeur notée par le MCP : court, mi-profond, profond', 'fiable'),
-    (A, 'issue', 'coup', '', 'ce que devient la balle : gagnant (*), faute directe (@), faute provoquée (#), '
-     'service faute (service sans symbole de fin mais avec une faute), sinon en jeu', 'fiable'),
-    (A, 'balle', 'contexte', '', '1re, 2e, ou 1re (faute) : coup joué pendant une 1re balle de service faute', 'fiable'),
-    (A, 'score', 'contexte', '', f'score avant le point, toujours dans l ordre {J1}-{J2} : '
+    (A, 'point', 'repere', '', 'numéro du point dans le Match Charting Project (MCP)', 'fiable'),
+    (A, 'score', 'repere', '', f'score avant le point, toujours dans l ordre {J1}-{J2} : '
      f'« set 1 · jeux 2-0 · points 30-40 · service {J1} »', 'fiable'),
-    (A, 'frappeur_est_serveur', 'contexte', 'oui/non', 'le frappeur est-il le serveur ?', 'fiable'),
-    (A, 'balle_de_break', 'contexte', 'oui/non', 'le relanceur gagne le jeu s il gagne ce point (vide au tie-break)', 'fiable'),
+    (A, 'balle_de_break', 'repere', 'oui/non', 'le relanceur gagne le jeu s il gagne ce point (vide au tie-break)', 'fiable'),
+    # qui
+    (A, 'joueur', 'qui', '', 'le frappeur (MCP)', 'fiable'),
+    (A, 'adversaire', 'qui', '', "l'autre joueur", 'fiable'),
+    (A, 'frappeur_est_serveur', 'qui', 'oui/non', 'le frappeur est-il le serveur ?', 'fiable'),
+    # dans le point
+    (A, 'coup', 'dans le point', 'rang sur nb', "rang du coup dans le point « sur » le nombre de coups du point "
+     "dans le MCP, ex. « 3 sur 12 » (un 1er service faute compte ; écrit en toutes lettres car Excel transforme "
+     "« 3/12 » en date) ; rang_coup (nombre seul, pour trier) est dans details_techniques.csv", 'fiable'),
+    (A, 'balle', 'dans le point', '', '1re, 2e, ou 1re (faute) : coup joué pendant une 1re balle de service faute', 'fiable'),
+    (A, 't_impact_s', 'dans le point', 's', "instant de l'impact depuis le début de la vidéo (script 07)", 'moyen (± 1 image)'),
+    (A, 't_impact_video_hms', 'dans le point', 'h:mm:ss.cc', 't_impact_s au format lecteur vidéo, pour retrouver la frappe '
+     'à la main', 'moyen (± 1 image)'),
+    # le coup
+    (A, 'type_coup', 'le coup', '', 'type de coup du MCP (18 types)', 'fiable'),
+    (A, 'classe', 'le coup', '', 'type de coup regroupé en 5 classes : Service, Coup droit, Revers, Slice, Autre', 'fiable'),
+    (A, 'direction', 'le coup', '', 'direction du coup (MCP) : vers CD, milieu, vers revers ; service : extérieur, '
+     'au corps, au T', 'fiable'),
+    (A, 'profondeur', 'le coup', '', 'profondeur notée par le MCP : court, mi-profond, profond', 'fiable'),
+    (A, 'issue', 'le coup', '', 'ce que devient la balle : gagnant (*), faute directe (@), faute provoquée (#), '
+     'service faute (service sans symbole de fin mais avec une faute), sinon en jeu', 'fiable'),
+    # position
     (A, 'x_m', 'position', 'm', 'position latérale du frappeur : médiane du milieu des chevilles sur les images -15 à -5 '
      "(avant l'impact, pieds au sol), convertie avec l'homographie ; 0 = couloir de gauche de l'image ; si ces images "
      "n'ont pas de squelette : repli sur les images disponibles de -30 à -1 (voir position_images)",
@@ -132,31 +139,37 @@ COLONNES = [
     (A, 'dist_ligne_fond_m', 'position', 'm', 'distance du frappeur à SA ligne de fond ; positive = derrière la ligne', 'moyen'),
     (A, 'adversaire_x_m', 'position', 'm', "position latérale de l'adversaire, même calcul (images -15 à -5)", 'moyen'),
     (A, 'adversaire_y_m', 'position', 'm', "position en longueur de l'adversaire, même calcul", 'moyen'),
+    # geste
     (A, 'vitesse_poignet_tronc_par_s', 'geste', 'tailles de tronc / s', 'vitesse du poignet le plus rapide (calcul du '
      'script 07), maximum sur les images -5 à +3', 'moyen (sous-estimée : poignet flou à 25 images/s)'),
     (A, 'hauteur_poignet_tronc', 'geste', 'tailles de tronc', "(y moyen des épaules - y du poignet) / taille du tronc, "
      "à l'impact ; poignet = le plus rapide au moment du pic de vitesse (moyenne des 2 poignets pour un revers à "
      'deux mains) ; positif = au-dessus des épaules', 'moyen'),
     (A, 'taille_joueur_px', 'geste', 'px', 'médiane sur les 26 images de l écart vertical nez -> chevilles', 'fiable'),
-    (A, 'point_fiable', 'qualite', 'oui / oui sauf 1 frappe / non', "contrôle qualité du point (script 07) : oui = "
+    # fiabilite
+    (A, 'point_fiable', 'fiabilite', 'oui / oui sauf N frappe(s) / non', "contrôle qualité du point (script 07) : oui = "
      "toutes les frappes du MCP placées avec un signal net ; « oui sauf 1 frappe » = une seule frappe a un signal "
      "faible (ce n'est pas un service et son image est valide) : le point est gardé et cette frappe est marquée "
      "a_verifier = oui ; « oui sauf N frappes » = point gardé EN PARTIE (au moins 60 % de frappes sûres), les N "
      "autres frappes sont marquées a_verifier = oui ; non = point écarté du dataset (sauf avec GARDER_DOUTEUX)", 'moyen'),
-    (A, 'a_verifier', 'qualite', 'oui/non', 'frappe suspecte, à contrôler sur video_squelette avant de s en servir : '
+    (A, 'a_verifier', 'fiabilite', 'oui/non', 'frappe suspecte, à contrôler sur video_squelette avant de s en servir : '
      "signalée par le script 07 (écart anormal avec la frappe voisine, ou signal du poignet faible) OU valeur "
      "impossible (contrôle de vraisemblance du 09b) ; le pourquoi est dans raison_a_verifier",
      'moyen (repère des erreurs grossières, pas toutes)'),
-    (A, 'raison_a_verifier', 'qualite', '', "pourquoi a_verifier = oui (vide sinon), raisons séparées par « + » (pas « ; », séparateur du CSV) : "
+    (A, 'raison_a_verifier', 'fiabilite', '', "pourquoi a_verifier = oui (vide sinon), raisons séparées par « + » (pas « ; », séparateur du CSV) : "
      "écart anormal avec le coup précédent / suivant (07) ; signal du poignet faible (07) ; gros plan (taille > "
      f"{TAILLE_MAX_PX} px) ; vitesse du poignet > {VITESSE_MAX} ; x hors de [{X_MIN:g} ; {X_MAX:g}] m ; frappeur et "
      f"adversaire du même côté du filet ; serveur dans le court ({SERVICE_Y[0]:g} m < y < {SERVICE_Y[1]:g} m) ; "
      f"pas de pop de raquette / frappeur à un endroit impossible (07) ; désaccord IA/MCP du point (prédiction du "
      f"script 11 différente de l'étiquette sur plus de {SEUIL_DESACCORD:.0%} des frappes du point)", 'fiable'),
-    (A, 'confiance_squelette_0a1', 'qualite', '0 à 1', 'confiance moyenne des 17 articulations du frappeur sur les '
+    (A, 'verifie_a_la_main', 'fiabilite', '', "contrôles faits à la main : « étiquette OK » (joueur et type de coup "
+     "vérifiés, controle_etiquettes/liste_graine_2026.csv), « impact mesuré » (contact balle-raquette noté image par "
+     "image, planches_impact/impact_reel.csv) ; vide = pas encore vérifiée, à compléter par l'équipe", ''),
+    (A, 'confiance_squelette_0a1', 'fiabilite', '0 à 1', 'confiance moyenne des 17 articulations du frappeur sur les '
      'images de la fenêtre qui ont un squelette', 'fiable'),
-    (A, 'images_squelette_manquantes_nb', 'qualite', 'nombre (sur 26)', 'images de la fenêtre (26) sans squelette du '
+    (A, 'images_squelette_manquantes_nb', 'fiabilite', 'nombre (sur 26)', 'images de la fenêtre (26) sans squelette du '
      "frappeur ; souvent au 1er service, quand le suivi n'accroche le serveur qu'au dernier moment", 'fiable'),
+    # fichiers
     (A, 'photo_zoom', 'fichiers', 'chemin', "image de l'impact, zoom 256x256 centré sur le frappeur (cadre_photo_px), "
      'sans squelette', ''),
     (A, 'photo_zoom_squelette', 'fichiers', 'chemin', "image de l'impact, zoom 256x256 avec le squelette", ''),
@@ -164,11 +177,9 @@ COLONNES = [
     (A, 'video_brute', 'fichiers', 'chemin', 'clip 1920x1080, 26 images, avec le son, sans dessin', ''),
     (A, 'video_squelette', 'fichiers', 'chemin', 'même clip avec squelette du frappeur, identifiant, joueur, coup, IMPACT', ''),
     (A, 'video_zoom', 'fichiers', 'chemin', 'clip 256x256 sur le frappeur, cadre fixe sur les 26 images (cadre_video_px), sans dessin', ''),
-    (A, 'verifie_a_la_main', 'qualite', '', "contrôles faits à la main : « étiquette OK » (joueur et type de coup "
-     "vérifiés, controle_etiquettes/liste_graine_2026.csv), « impact mesuré » (contact balle-raquette noté image par "
-     "image, planches_impact/impact_reel.csv) ; vide = pas encore vérifiée, à compléter par l'équipe", ''),
-    # ---- details_techniques.csv : tout le reste (28 colonnes)
+    # ---- details_techniques.csv : tout le reste (29 colonnes)
     (D, 'id', 'identification', '', 'même identifiant que dans annotations.csv', 'fiable'),
+    (D, 'rang_coup', 'identification', '', 'rang du coup dans la liste MCP du point (un 1er service faute compte), en nombre : pour trier', 'fiable'),
     (D, 'cote_image', 'identification', '', 'bas ou haut de l image : côté du frappeur déduit par le script 07',
      'moyen (vote du script 07)'),
     (D, 'image_impact_num', 'temps', "numéro d'image", "numéro de l'image de l'impact dans match_000.mp4 (temps x 25) "
@@ -551,7 +562,8 @@ for f in frappes:
     # UNE ligne avec toutes les colonnes des 2 fichiers ; le tri entre les 2 fichiers se fait à l'écriture
     lignes.append({
         # annotations.csv
-        'id': ident, 'point': num, 'rang_coup': rang, 'joueur': cp['nom'], 'adversaire': adversaire,
+        'id': ident, 'point': num, 'coup': f"{rang} sur {len(pt['coups'])}", 'rang_coup': rang,
+        'joueur': cp['nom'], 'adversaire': adversaire,
         't_impact_s': ti, 't_impact_video_hms': hms(ti),
         'type_coup': cp['type'], 'classe': classe(cp['type']), 'direction': cp['direction'],
         'profondeur': cp['profondeur'], 'issue': issue(cp), 'balle': cp['balle'], 'score': score,
@@ -719,7 +731,7 @@ x de 0 à 10,97 m (0 = couloir de gauche de l'image), y de 0 (ligne de fond du b
   deux joueurs du même côté, serveur dans le court). La colonne `raison_a_verifier` dit pourquoi.
 - **Labels** : les labels de coup viennent du MCP (saisis à la main par des bénévoles) ; c'est le script 07
   qui les associe aux instants. Un point « non fiable » peut avoir des frappes décalées.
-  La colonne `verifie_a_la_main` (dernière colonne de `annotations.csv`) indique les contrôles déjà faits
+  La colonne `verifie_a_la_main` (groupe fiabilité de `annotations.csv`) indique les contrôles déjà faits
   (« étiquette OK », « impact mesuré ») ; vide = pas encore vérifiée sur la vidéo `video_squelette`.
 - **Squelettes en 2D** : le joueur du haut fait environ 80 px de haut ; ses articulations sont moins précises,
   et l'estimateur (YOLO) peut inverser gauche et droite quand il est face à la caméra.
