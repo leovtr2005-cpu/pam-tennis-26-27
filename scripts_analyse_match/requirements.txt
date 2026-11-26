@@ -7,3 +7,4 @@ ultralytics
 matplotlib
 yt-dlp
 scikit-learn
+openpyxl

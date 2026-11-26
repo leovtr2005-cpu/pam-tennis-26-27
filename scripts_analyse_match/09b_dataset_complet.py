@@ -5,6 +5,8 @@ Version enrichie du script 09 (qui reste utilisable tel quel). Pour chaque frapp
     details_techniques.csv (29 colonnes) : tout le reste ; les deux fichiers se relient par la colonne id.
     L'UNITÉ est dans le nom de chaque colonne (_s, _m, _px, _tronc_par_s, _0a1, _nb…) ;
     dictionnaire_donnees.csv décrit chaque colonne des deux fichiers ;
+    annotations.xlsx : le même contenu que annotations.csv pour Excel / Numbers (nombres typés, en-têtes colorés
+    par groupe, filtres, médias en liens cliquables, dictionnaire en 2e onglet) ; le CSV reste la référence Python ;
   - 6 médias, sur EXACTEMENT la fenêtre du squelette : 26 images (15 avant l'impact, 10 après),
     l'impact est la 16e image (indice 15) :
       clips_bruts/    1920x1080, avec le son, sans dessin
@@ -40,6 +42,9 @@ import subprocess
 
 import cv2
 import numpy as np
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from scipy.ndimage import gaussian_filter1d, median_filter
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
@@ -643,6 +648,57 @@ with open(sortie / 'dictionnaire_donnees.csv', 'w', newline='', encoding='utf-8-
     wr.writerow(['fichier', 'colonne', 'groupe', 'unite', 'calcul', 'fiabilite'])
     wr.writerows(COLONNES)
 
+# annotations.xlsx : le MÊME contenu que annotations.csv, pour les tableurs (Excel, Numbers). Dans un CSV, un tableur
+# français lit « 0.82 » comme du texte (voire « 1.5 » comme le 1er mai) ; dans un xlsx, chaque case a son type.
+# Le CSV reste la référence pour Python. En plus : 1re ligne figée, filtres, couleur d'en-tête par groupe, médias en
+# liens cliquables (chemins RELATIFS : ils marchent encore si on copie le dossier ailleurs), 2e onglet = dictionnaire.
+COULEURS = {'repere': 'D9D9D9', 'qui': 'FCE4D6', 'dans le point': 'FFF2CC', 'le coup': 'E2EFDA',
+            'position': 'DDEBF7', 'geste': 'EDE2F6', 'fiabilite': 'F8CBAD', 'fichiers': 'D0CECE'}
+LARGEUR_MAX, LARGEUR_RAISON = 30, 55                 # largeur des colonnes (en caractères)
+
+
+def case(v):
+    """Valeur pour une case xlsx : nombre -> nombre (pas du texte), vide -> case vide."""
+    if isinstance(v, (np.integer, np.floating)):
+        v = v.item()
+    return None if v == '' else v
+
+
+classeur = Workbook()
+feuille = classeur.active
+feuille.title = 'annotations'
+cols_a = [c for c in COLONNES if c[0] == A]
+for j, (_, nom, groupe, *_reste) in enumerate(cols_a, start=1):
+    c = feuille.cell(row=1, column=j, value=nom)
+    c.font = Font(bold=True)
+    c.fill = PatternFill('solid', fgColor=COULEURS.get(groupe, 'FFFFFF'))
+for i, l in enumerate(lignes, start=2):
+    for j, (_, nom, groupe, *_reste) in enumerate(cols_a, start=1):
+        c = feuille.cell(row=i, column=j, value=case(l[nom]))
+        if groupe == 'fichiers' and l[nom]:
+            c.hyperlink = l[nom]                       # chemin relatif au dossier de annotations.xlsx
+            c.style = 'Hyperlink'
+        elif nom == 'raison_a_verifier':
+            c.alignment = Alignment(wrap_text=True, vertical='top')
+for j, (_, nom, *_reste) in enumerate(cols_a, start=1):
+    longueur = max([len(nom)] + [len(str(l[nom])) for l in lignes[:300]])
+    feuille.column_dimensions[get_column_letter(j)].width = (LARGEUR_RAISON if nom == 'raison_a_verifier'
+                                                             else min(longueur + 2, LARGEUR_MAX))
+feuille.freeze_panes = 'A2'                            # 1re ligne figée
+feuille.auto_filter.ref = feuille.dimensions           # filtres automatiques
+dico = classeur.create_sheet('dictionnaire')
+dico.append(['fichier', 'colonne', 'groupe', 'unite', 'calcul', 'fiabilite'])
+for ligne in COLONNES:
+    dico.append(list(ligne))
+for j, largeur in enumerate([22, 30, 14, 18, 90, 28], start=1):
+    dico.column_dimensions[get_column_letter(j)].width = largeur
+for rangee in dico.iter_rows(min_row=2):
+    rangee[4].alignment = Alignment(wrap_text=True, vertical='top')
+for c in dico[1]:
+    c.font = Font(bold=True)
+dico.freeze_panes = 'A2'
+classeur.save(sortie / 'annotations.xlsx')
+
 ids = np.array([l['id'] for l in lignes])
 np.savez_compressed(sortie / 'keypoints.npz', ids=ids, keypoints=np.array(kp_court))
 np.savez_compressed(sortie / 'keypoints_long.npz', ids=ids, frappeur=np.array(kp_long_f),
@@ -689,6 +745,7 @@ se retrouve dans les 2 fichiers CSV, dans le nom de tous les fichiers de la frap
 |---|---|
 | `annotations.csv` | une ligne par frappe, l'essentiel, séparateur `;`, encodage UTF-8 (s'ouvre dans Excel) |
 | `details_techniques.csv` | une ligne par frappe, toutes les autres colonnes (même `id`, même ordre de lignes) |
+| `annotations.xlsx` | le même contenu que `annotations.csv`, pour Excel ou Numbers : nombres lus comme des nombres (un tableur français lit mal les nombres à point d'un CSV), en-têtes colorés par groupe, filtres, médias en liens cliquables ; 2e onglet = dictionnaire. Pour Python, utiliser le CSV |
 | `dictionnaire_donnees.csv` | une ligne par colonne des 2 fichiers : fichier, groupe, unité, calcul, fiabilité |
 | `points.csv` | une ligne par point : score, serveur, gagnant, codes MCP, nombre de frappes placées |
 | `clips_bruts/` | `frappe_PPP_CC_brut.mp4` : 1920x1080, 25 images/s, avec le son, sans dessin |
@@ -697,6 +754,16 @@ se retrouve dans les 2 fichiers CSV, dans le nom de tous les fichiers de la frap
 | `images_impact/` | `_plan.jpg` (1920x1080), `_zoom.jpg` et `_zoom_squelette.jpg` (256x256) : l'image de l'impact |
 | `keypoints.npz` | `ids` (N), `keypoints` (N, 26, 17, 3) : squelette du frappeur sur la fenêtre des clips |
 | `keypoints_long.npz` | `ids`, `frappeur` et `adversaire` (N, 61, 17, 3), `temps` (N, 61) en s, `indice_impact` = 30 |
+
+## Ouvrir le dataset dans un tableur
+Ouvrir **`annotations.xlsx`** (et non le CSV : un tableur français lit mal les nombres à point d'un CSV,
+« 0.82 » devient du texte et « 1.5 » peut devenir le 1er mai). Le fichier doit rester dans ce dossier,
+à côté de `clips_bruts/`, `clips_annotes/`, `clips_zoom/` et `images_impact/`.
+- **Excel** : tout est prêt. Les liens des colonnes de médias sont cliquables (chemins relatifs : ils marchent
+  encore si on copie le dossier entier ailleurs), la ligne d'en-tête est figée et les filtres sont en place.
+- **Numbers** : activer la ligne d'en-tête (menu **Tableau → Rangs d'en-tête → 1**), sinon les titres sont
+  triés avec les données. Les liens ne s'ouvrent pas dans Numbers : ouvrir les médias depuis le Finder avec le
+  chemin donné dans la colonne (ex. `clips_bruts/frappe_018_03_brut.mp4`).
 
 ## La fenêtre d'impact
 Tous les clips et `keypoints.npz` couvrent **exactement 26 images** (1,04 s) : 15 avant l'impact, 10 après.
