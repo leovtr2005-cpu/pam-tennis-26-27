@@ -23,7 +23,7 @@ points qui ont encore des images « au bord du court » (les plus touchés d'abo
      un point retrouvé dans la vidéo n'a pas de squelettes ; squelette trouvé < 70 % : simple avertissement.
 
   python3 controles/controle_suivi.py --ordre      -> BARRIÈRE « ordre des coups », APRÈS le 07 (lit 07_frappes.csv) :
-     code de sortie 1 (ARRÊT) si un point gardé (« oui » ou « oui sauf 1 frappe ») a un coup placé avant le
+     code de sortie 1 (ARRÊT) si un point gardé (« oui » ou « oui sauf N frappes ») a un coup placé avant le
      précédent, ou moins de 0,3 s après un service (le point entier serait décalé, ex. ancien point 4).
 
 Résultat : tableau à l'écran + resultats/controle_suivi_06.jpg
@@ -52,7 +52,7 @@ if '--ordre' in sys.argv:
     par_point = {}
     for r in csv.DictReader(open(RESULTATS / '07_frappes.csv', encoding='utf-8-sig'), delimiter=';'):
         par_point.setdefault(int(r['point']), []).append(r)
-    gardes = {n: L for n, L in par_point.items() if L[0]['point_fiable'] in ('oui', 'oui sauf 1 frappe')}
+    gardes = {n: L for n, L in par_point.items() if L[0]['point_fiable'].startswith('oui')}   # oui, oui sauf N
     fautifs = []
     for n, L in sorted(gardes.items()):
         L.sort(key=lambda r: int(r['rang']))

@@ -1,5 +1,6 @@
 #!/bin/zsh
-# CHAÎNE DU MATCH COMPLET : attend la fin du 06, contrôle le suivi des joueurs (barrière), puis 07 -> 09b -> 09c.
+# CHAÎNE DU MATCH COMPLET : attend la fin du 06, contrôle le suivi des joueurs (barrière), puis
+# 07 -> (barrière ordre des coups) -> 09b -> 11 -> 09b -> 11 -> 09c.
 # Lancement (depuis scripts_analyse_match) : caffeinate -is zsh controles/chaine_match_complet.sh &
 # Journal : resultats/log_chaine_match_complet.txt
 #   ARRÊT si : un joueur du fond est « au bord du court » > 5 % du temps, ou un point n'a pas de squelettes
@@ -19,8 +20,11 @@ echo "=== fin du 06 $(date) : $(ls resultats/06_squelettes/point_*.npz | wc -l |
 python3 controles/controle_suivi.py --barriere >> $LOG 2>&1 \
   || { echo "=== BARRIÈRE : chaîne ARRÊTÉE $(date) (liste des points ci-dessus)" >> $LOG; exit 1; }
 
-# 3) 07 -> 09b -> 09c
-for s in 07_detecter_frappes.py 09b_dataset_complet.py 09c_planches_impact.py; do
+# 3) 07 -> 09b -> 11 -> 09b -> 11 -> 09c
+#    09b deux fois : son contrôle « désaccord IA/MCP » lit les prédictions du DERNIER 11 (au 1er passage, elles
+#    ne correspondent pas encore au nouveau dataset : le 09b le dit et n'applique pas le contrôle)
+for s in 07_detecter_frappes.py 09b_dataset_complet.py 11_classification.py 09b_dataset_complet.py \
+         11_classification.py 09c_planches_impact.py; do
   echo "=== $s $(date)" >> $LOG
   python3 -u $s >> $LOG 2>&1 || { echo "=== ÉCHEC de $s $(date) : chaîne arrêtée" >> $LOG; exit 1; }
   if [ $s = 07_detecter_frappes.py ]; then                 # 3b) barrière « ordre des coups », après le 07

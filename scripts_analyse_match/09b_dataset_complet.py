@@ -23,6 +23,10 @@ pas signalée : joueur en gros plan (taille > 350 px : ce n'est pas la caméra p
 > 80 tronc/s, frappeur hors de x = -2..13 m, frappeur et adversaire du même côté du filet, serveur DANS le court
 (1 m < y < 22,77 m). La colonne raison_a_verifier dit pourquoi, pour TOUTES les frappes a_verifier (y compris
 celles signalées par le 07 : écart anormal avec la frappe voisine, ou signal du poignet faible).
+DÉSACCORD IA/MCP : si la prédiction du script 11 (validation croisée par point) diffère de l'étiquette MCP sur plus
+de 40 % des frappes d'un point (au moins 4), tout le point passe en a_verifier (étiquettes sans doute décalées).
+Le 09b lit les prédictions du DERNIER 11 : enchaîner 09b -> 11 -> 09b -> 11 (chaine_match_complet.sh le fait).
+FRAPPES_ECARTEES : frappes retirées seules après contrôle à l'oeil (le reste du point est gardé).
 verifie_a_la_main est rempli à partir des contrôles déjà faits : « étiquette OK » pour les frappes du contrôle
 visuel (controle_etiquettes/liste_graine_2026.csv), « impact mesuré » pour celles de planches_impact/impact_reel.csv.
 
@@ -62,7 +66,11 @@ tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
 H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_metres'])
 toutes = list(csv.DictReader(open(RESULTATS / '07_frappes.csv', encoding='utf-8-sig'), delimiter=';'))
 toutes = [f for f in toutes if POINTS is None or int(f['point']) in POINTS]
-frappes = toutes if GARDER_DOUTEUX else [f for f in toutes if f['point_fiable'] in ('oui', 'oui sauf 1 frappe')]
+# frappes écartées SEULES après contrôle à l'oeil (le reste de leur point est gardé), avec la raison
+FRAPPES_ECARTEES = {'frappe_113_01': "1re balle (faute) : à l'impact, Djokovic se prépare mais ne frappe pas",
+                    'frappe_146_08': "impact placé entre deux gestes : le coup droit est plus loin dans le clip"}
+frappes = toutes if GARDER_DOUTEUX else [f for f in toutes if f['point_fiable'].startswith('oui')]   # oui, oui sauf N
+frappes = [f for f in frappes if f"frappe_{int(f['point']):03d}_{int(f['rang']):02d}" not in FRAPPES_ECARTEES]
 
 
 def lire_si_existe(chemin):
@@ -74,6 +82,14 @@ etiquette_ok = {l['id'] for l in lire_si_existe(RESULTATS / 'controle_etiquettes
                 if l['joueur_correct'] == 'oui' and l['type_coup_correct'] == 'oui'}
 impact_mesure = {l['id'] for l in lire_si_existe(RESULTATS / 'planches_impact' / 'impact_reel.csv')
                  if l.get('image_contact_absolue', '').strip() or l.get('image_contact_reelle', '').strip()}
+
+# contrôle « désaccord IA/MCP par point » : prédictions du DERNIER lancement du script 11 (validation croisée par
+# point : le point n'a pas servi à entraîner le modèle qui le prédit). Un point où la prédiction diffère de
+# l'étiquette MCP sur plus de SEUIL_DESACCORD de ses frappes (au moins MIN_FRAPPES_DESACCORD) a sans doute des
+# étiquettes décalées : toutes ses frappes passent en a_verifier. SÉCURITÉ : les ids de predictions.csv doivent
+# être EXACTEMENT les frappes du dataset à 4 classes ; sinon (dataset changé depuis le 11) on n'applique rien et on
+# le dit -> relancer 09b -> 11 -> 09b -> 11 (c'est ce que fait controles/chaine_match_complet.sh).
+SEUIL_DESACCORD, MIN_FRAPPES_DESACCORD = 0.40, 4      # le calcul est fait avant la boucle des frappes (étape 0)
 
 sortie = RESULTATS / '09b_dataset_complet'
 DOSSIERS = {'brut': 'clips_bruts', 'annote': 'clips_annotes', 'zoom': 'clips_zoom', 'images': 'images_impact'}
@@ -125,7 +141,8 @@ COLONNES = [
     (A, 'point_fiable', 'qualite', 'oui / oui sauf 1 frappe / non', "contrôle qualité du point (script 07) : oui = "
      "toutes les frappes du MCP placées avec un signal net ; « oui sauf 1 frappe » = une seule frappe a un signal "
      "faible (ce n'est pas un service et son image est valide) : le point est gardé et cette frappe est marquée "
-     "a_verifier = oui ; non = point écarté du dataset (sauf avec GARDER_DOUTEUX)", 'moyen'),
+     "a_verifier = oui ; « oui sauf N frappes » = point gardé EN PARTIE (au moins 60 % de frappes sûres), les N "
+     "autres frappes sont marquées a_verifier = oui ; non = point écarté du dataset (sauf avec GARDER_DOUTEUX)", 'moyen'),
     (A, 'a_verifier', 'qualite', 'oui/non', 'frappe suspecte, à contrôler sur video_squelette avant de s en servir : '
      "signalée par le script 07 (écart anormal avec la frappe voisine, ou signal du poignet faible) OU valeur "
      "impossible (contrôle de vraisemblance du 09b) ; le pourquoi est dans raison_a_verifier",
@@ -133,7 +150,9 @@ COLONNES = [
     (A, 'raison_a_verifier', 'qualite', '', "pourquoi a_verifier = oui (vide sinon), raisons séparées par « + » (pas « ; », séparateur du CSV) : "
      "écart anormal avec le coup précédent / suivant (07) ; signal du poignet faible (07) ; gros plan (taille > "
      f"{TAILLE_MAX_PX} px) ; vitesse du poignet > {VITESSE_MAX} ; x hors de [{X_MIN:g} ; {X_MAX:g}] m ; frappeur et "
-     f"adversaire du même côté du filet ; serveur dans le court ({SERVICE_Y[0]:g} m < y < {SERVICE_Y[1]:g} m)", 'fiable'),
+     f"adversaire du même côté du filet ; serveur dans le court ({SERVICE_Y[0]:g} m < y < {SERVICE_Y[1]:g} m) ; "
+     f"pas de pop de raquette / frappeur à un endroit impossible (07) ; désaccord IA/MCP du point (prédiction du "
+     f"script 11 différente de l'étiquette sur plus de {SEUIL_DESACCORD:.0%} des frappes du point)", 'fiable'),
     (A, 'confiance_squelette_0a1', 'qualite', '0 à 1', 'confiance moyenne des 17 articulations du frappeur sur les '
      'images de la fenêtre qui ont un squelette', 'fiable'),
     (A, 'images_squelette_manquantes_nb', 'qualite', 'nombre (sur 26)', 'images de la fenêtre (26) sans squelette du '
@@ -396,6 +415,27 @@ def fenetre(KP, par_image, n0, n1, cote):
     return w
 
 
+# ------------------------------------------------------------------ 0) désaccord IA/MCP par point (voir en haut)
+ident_de = lambda f: f"frappe_{int(f['point']):03d}_{int(f['rang']):02d}"
+predictions = lire_si_existe(RESULTATS / '11_classification' / 'predictions.csv')
+ids_4_classes = {ident_de(f) for f in frappes if classe(f['type']) != 'Autre'}   # ce que le 11 prédit
+ids_predits = {p['id'] for p in predictions}
+desaccord = {}                                                   # point -> (frappes en désaccord, frappes prédites)
+if not predictions:
+    print('désaccord IA/MCP : pas de predictions.csv (lancer le 11 puis relancer le 09b) -> contrôle NON appliqué')
+elif ids_predits != ids_4_classes:
+    print(f'désaccord IA/MCP : predictions.csv ne correspond PAS au dataset ({len(ids_predits - ids_4_classes)} id(s) '
+          f'en trop, {len(ids_4_classes - ids_predits)} manquant(s)) : le dataset a changé depuis le dernier 11 -> '
+          f'contrôle NON appliqué (relancer 11 puis 09b)')
+else:
+    par_point = {}
+    for p in predictions:
+        par_point.setdefault(int(p['point']), []).append(p['classe_vraie'] != p['classe_predite'])
+    desaccord = {n: (sum(v), len(v)) for n, v in par_point.items()
+                 if len(v) >= MIN_FRAPPES_DESACCORD and sum(v) / len(v) > SEUIL_DESACCORD}
+    print(f'désaccord IA/MCP : contrôle appliqué, {len(desaccord)} point(s) au-delà de {SEUIL_DESACCORD:.0%} : '
+          + (', '.join(f'{n} ({d}/{k})' for n, (d, k) in sorted(desaccord.items())) if desaccord else 'aucun'))
+
 # ------------------------------------------------------------------ une ligne (et 6 médias) par frappe
 lignes, kp_court, kp_long_f, kp_long_a, temps_long = [], [], [], [], []
 donnees_point = {}
@@ -460,6 +500,10 @@ for f in frappes:
                 raisons.append(f'écart anormal avec le coup {sens} ({ecart:.2f} s)')
         if f['type'] != 'Service' and (float(f['score']) < SEUIL_FIABLE or f['image_valide'] != 'True'):
             raisons.append(f"signal du poignet faible (score {float(f['score']):.2f})")
+        if f['type'] != 'Service' and f['recalage'] != 'son':
+            raisons.append('pas de pop de raquette trouvé (07)')
+        if f['position_plausible'] == 'non':
+            raisons.append('frappeur à un endroit impossible (07)')
         if not raisons:
             raisons.append('signalée par le script 07')
     # 2) contrôle de vraisemblance : valeurs impossibles pour une frappe filmée par la caméra principale
@@ -473,6 +517,10 @@ for f in frappes:
         raisons.append(f'frappeur et adversaire du même côté (y {p_f[1]:.1f} et {p_a[1]:.1f} m)')
     if cp['type'] == 'Service' and p_f is not None and SERVICE_Y[0] < p_f[1] < SERVICE_Y[1]:
         raisons.append(f'serveur dans le court (y {p_f[1]:.1f} m)')
+    # 3) désaccord IA/MCP du point (étape 0) : étiquettes du point sans doute décalées
+    if num in desaccord:
+        d, k = desaccord[num]
+        raisons.append(f'désaccord IA/MCP du point : {d}/{k} ({d / k:.0%})')
     verifie = ' + '.join(x for x, ok in (('étiquette OK', ident in etiquette_ok),
                                           ('impact mesuré', ident in impact_mesure)) if ok)
 
@@ -710,6 +758,6 @@ print('cases vides par colonne : ' + (', '.join(f'{n} {v}' for n, v in vides.ite
 signalees_07 = sum(f.get('a_verifier') == 'oui' for f in frappes)
 print(f"a_verifier = oui : {sum(l['a_verifier'] == 'oui' for l in lignes)} frappes ({signalees_07} signalées par le 07, "
       f"{sum(l['a_verifier'] == 'oui' for l, f in zip(lignes, frappes) if f.get('a_verifier') != 'oui')} en plus "
-      f"par le contrôle de vraisemblance) ; verifie_a_la_main rempli : {sum(l['verifie_a_la_main'] != '' for l in lignes)}")
+      f"par les contrôles du 09b : vraisemblance, désaccord IA/MCP) ; verifie_a_la_main rempli : {sum(l['verifie_a_la_main'] != '' for l in lignes)}")
 print(f"son détecté : {sum(l['son_detecte'] == 'oui' for l in lignes)}/{len(lignes)} ; "
       f"images de squelette manquantes (total) : {sum(l['images_squelette_manquantes_nb'] for l in lignes)}")

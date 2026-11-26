@@ -9,6 +9,8 @@ point. En lisant le bandeau au début d'un passage, on sait de quel point il s'a
   3. On reconnaît chaque caractère par comparaison avec les modèles ; la couleur de la case donne son sens
      (blanc = points, cyan = jeux, bleu marine = sets).
   4. Le score lu est cherché dans la liste des scores du MCP, dans l'ordre du match.
+     Un passage sans score lu, seul entre les passages de deux points qui encadrent UN point manquant, reçoit ce
+     point (attribution « par position », étape 4a : points 1, 24, 41, 67, 113).
   Contrôle : un point dont la vidéo dure moins de 0,8 s par coup du MCP est signalé (échange incomplet ?) dans
   le champ passage_trop_court, sans être supprimé.
 
@@ -145,6 +147,28 @@ for p in passages:
                 print(f"  attention : passage {p['passage']} -> saut du point {points[curseur]['point']} "
                       f"au point {points[apres[0]]['point']} (score mal lu ?)")
             curseur = apres[0]; p['point'] = points[curseur]['point']
+
+# 4a) attribution PAR POSITION : un passage sans score lu (bandeau absent ou illisible, ex. 1er point du match ou
+#     d'un set), SEUL entre deux passages de points du MCP qui se suivent à UN point près (a puis a + 2), reçoit le
+#     point manquant a + 1, s'il n'a été retrouvé nulle part ailleurs. Les passages déjà attribués ne bougent pas.
+numeros = [pt['point'] for pt in points]
+retrouves = {p['point'] for p in passages if p['point']}
+lus = [i for i, p in enumerate(passages) if p['point']]
+par_position = []
+for i, p in enumerate(passages):
+    if p['point'] is not None or p['score_lu'] is not None:
+        continue
+    ia = max([j for j in lus if j < i], default=None)             # passage attribué juste avant (None = début)
+    ib = min([j for j in lus if j > i], default=None)             # passage attribué juste après
+    if ib is None or (ia is not None and ib - ia != 2) or (ia is None and ib != i + 1):
+        continue                                                   # pas SEUL entre les deux
+    ka = numeros.index(passages[ia]['point']) if ia is not None else -1
+    kb = numeros.index(passages[ib]['point'])
+    if kb - ka == 2 and numeros[ka + 1] not in retrouves:
+        p['point'] = numeros[ka + 1]
+        par_position.append((p['passage'], p['point']))
+if par_position:
+    print('attribués par position (bandeau non lu) : ' + ', '.join(f'passage {a} -> point {b}' for a, b in par_position))
 
 # 4b) contrôle « passage trop court » : la vidéo du point doit durer au moins SECONDES_PAR_COUP s par coup du MCP
 #     (la balle met ~1 s à traverser le court). Sinon une partie de l'échange manque (autre caméra, ralenti…) et

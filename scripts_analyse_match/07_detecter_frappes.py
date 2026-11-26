@@ -25,6 +25,11 @@ on vérifie seulement que le serveur suivi est à un endroit possible (colonne p
 s'est accroché à quelqu'un d'autre (ex. point 121 : l'arbitre de chaise au lieu du serveur).
 Si UNE seule frappe est faible (pas un service, image valide, seul le score est bas), le point est gardé avec
 point_fiable = « oui sauf 1 frappe » et cette frappe est marquée a_verifier.
+Sinon, un point complet et dans l'ordre est gardé EN PARTIE (« oui sauf N frappes ») si au moins 60 % de ses
+frappes sont SÛRES (écarts normaux avec les voisines, frappeur à un endroit possible, et hors service : signal net
+sur une image valide et pop de raquette trouvé) ; les N autres passent en a_verifier.
+POINTS_ECARTES : points mis en « non » après contrôle à l'oeil, quoi que disent les règles (raison donnée).
+Points à plusieurs passages : les passages des LETS (« c » dans le code MCP) sont ignorés (voir l'étape 2).
 
 Résultat : resultats/07_frappes.csv (une ligne par coup : point, rang, joueur, type, instant recalé, instant du
            poignet, recalage [service / son / aucun], score, fiable, a_verifier)
@@ -50,6 +55,16 @@ RETARD_SON = 1                 # retard du son sur l'image dans la vidéo (image
 ECART_MIN, ECART_MAX = 0.6, 2.0   # écart plausible entre deux frappes consécutives d'un échange (s)
 ECART_MIN_RETOUR = 0.3         # sauf service -> retour : sur un service rapide, le retour arrive dès ~0,4 s
 BONUS_BRAS_LEVE = 6.0          # bonus du signal d'un SERVICE là où le poignet droit du serveur est au plus haut (3b)
+PART_SURES_MIN = 0.6           # point non fiable gardé EN PARTIE si au moins 60 % de ses frappes sont sûres (étape 5)
+# points écartés après contrôle à l'oeil (point_fiable = « non » quoi qu'il arrive), avec la raison
+POINTS_ECARTES = {
+    218: "2e balle ambiguë (10479,50 s ou 10484,26 s)",
+    240: "37 coups : étiquettes décalées à partir du coup 13 (désaccord IA/MCP 15/25), début non garanti",
+    24: "passage commencé après le service (attribué par position) : à l'image 16 du service, Djokovic attend",
+    67: "passage commencé après le service (attribué par position) ; coup 3 placé sur l'arbitre de chaise",
+    79: "décalage des étiquettes détecté par désaccord IA/MCP (8/14), confirmé par inversions coup droit/revers",
+    156: "décalage des étiquettes détecté par désaccord IA/MCP (6/13), confirmé par inversions coup droit/revers",
+}
 video = Video()
 points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
@@ -184,18 +199,36 @@ else:                                                                # aucun ser
           f"{'en bas' if j1_en_bas_depart else 'en haut'} au début du match, d'après J1_EN_BAS_PAR_DEFAUT (à vérifier)")
 
 # 2) placement des frappes, point par point
-lignes, ambigus, desordre, graphique = [], [], [], None
+lignes, ambigus, desordre, partiels, graphique = [], [], [], [], None
 for num in nums:
     T_all, KP_all, PAS_all, passages = charger(num)
     coups = points[num]['coups']
     j1_en_bas = j1_en_bas_depart != (points[num]['changements_de_cote'] % 2 == 1)
     cote = {'1': 0 if j1_en_bas else 1, '2': 1 if j1_en_bas else 0}  # 0 = en bas (proche), 1 = en haut (fond)
-    # quels coups dans quel passage : 2 passages + 1re balle faute -> le 1er service seul dans le 1er passage
+    # quels coups dans quel passage ?
+    #  - 1 passage : tous les coups dedans ;
+    #  - LETS : chaque let (« c » au début du code MCP d'une balle de service, ex. « c4f28… ») a souvent son propre
+    #    passage, SANS coup (le service est rejoué) : avec autant de passages que de lets + balles servies, on ignore
+    #    les passages des lets (points 9, 94, 110, 229, 248) ;
+    #  - 1re balle faute : le 1er service seul dans son passage, l'échange (2e balle) dans le dernier passage ;
+    #    s'il y a UN passage de trop sans let (ex. point 246 : un passage sans service avant la 1re balle), on prend
+    #    les 2 derniers, à condition que le dernier (l'échange) soit le plus long ;
+    #  - sinon : découpage trop incertain, point ignoré (« ambigu »).
     faute_1re = coups[0]['balle'] == '1re (faute)'
+    code1, code2 = points[num]['code_1re'], points[num]['code_2e']
+    lets_1, lets_2 = len(code1) - len(code1.lstrip('c')), len(code2) - len(code2.lstrip('c'))
+    tous = list(range(len(coups)))
+    le_plus_long = max(passages, key=lambda p: p['fin'] - p['debut'])
     if len(passages) == 1:
-        plan = [(passages[0], list(range(len(coups))))]
-    elif len(passages) == 2 and faute_1re:
-        plan = [(passages[0], [0]), (passages[1], list(range(1, len(coups))))]
+        plan = [(passages[0], tous)]
+    elif faute_1re and len(passages) == 2:                            # règle d'origine (un let éventuel est
+        plan = [(passages[0], [0]), (passages[1], tous[1:])]          # alors dans le même passage que son service)
+    elif not faute_1re and len(passages) == lets_1 + 1:
+        plan = [(passages[-1], tous)]
+    elif faute_1re and len(passages) == lets_1 + 1 + lets_2 + 1:
+        plan = [(passages[lets_1], [0]), (passages[-1], tous[1:])]
+    elif faute_1re and lets_1 + lets_2 == 0 and len(passages) == 3 and passages[-1] is le_plus_long:
+        plan = [(passages[-2], [0]), (passages[-1], tous[1:])]
     else:
         ambigus.append(num)                                           # découpage du point trop incertain
         continue
@@ -293,6 +326,14 @@ for num in nums:
     # une SEULE frappe faible, pas un service, sur une image valide (seul son score est bas) : on garde le point
     # et on signale cette frappe (l'utilisateur du dataset pourra l'écarter avec a_verifier)
     une_seule = (complet and len(faibles) == 1 and faibles[0]['type'] != 'Service' and faibles[0]['image_valide'])
+    # frappes SÛRES (pour garder en partie un point non fiable) : écarts normaux avec ses voisines (étape 4c),
+    # frappeur à un endroit possible et, hors service, signal net sur une image valide ET pop de raquette trouvé
+    for l in lignes_point:
+        l['sure'] = (l['a_verifier'] == 'non' and l['position_plausible'] == 'oui' and
+                     (l['type'] == 'Service' or (l['score'] >= SEUIL_FIABLE and l['image_valide'] and l['recalage'] == 'son')))
+    part_sures = np.mean([l['sure'] for l in lignes_point]) if lignes_point else 0.0
+    en_partie = (complet and not une_seule and bool(faibles) and num not in POINTS_ECARTES
+                 and part_sures >= PART_SURES_MIN)
     if une_seule:
         faibles[0]['a_verifier'] = 'oui'
     # GARDE-FOU « ordre des coups » : un coup placé avant le précédent, ou moins de 0,3 s après un service,
@@ -301,18 +342,33 @@ for num in nums:
                        for a, b in zip(lignes_point, lignes_point[1:]))
     if not dans_l_ordre:
         desordre.append(num)
+    # point gardé EN PARTIE : au moins PART_SURES_MIN de frappes sûres -> « oui sauf N frappes », et les N frappes
+    # pas sûres passent en a_verifier (ex. point 240 : 37 coups, 3 frappes faibles)
+    n_pas_sures = sum(not l['sure'] for l in lignes_point)
+    if dans_l_ordre and en_partie:
+        partiels.append(num)
+        for l in lignes_point:
+            if not l['sure']:
+                l['a_verifier'] = 'oui'
     for l in lignes_point:
-        l['point_fiable'] = ('non' if not dans_l_ordre else 'oui' if complet and not faibles
-                             else 'oui sauf 1 frappe' if une_seule else 'non')
+        l['point_fiable'] = ('non' if not dans_l_ordre or num in POINTS_ECARTES else 'oui' if complet and not faibles
+                             else 'oui sauf 1 frappe' if une_seule
+                             else f"oui sauf {n_pas_sures} frappe{'s' if n_pas_sures > 1 else ''}" if en_partie
+                             else 'non')
+        del l['sure']
     lignes += lignes_point
 
 with open(RESULTATS / '07_frappes.csv', 'w', newline='', encoding='utf-8-sig') as f:
     w = csv.DictWriter(f, fieldnames=list(lignes[0].keys()), delimiter=';'); w.writeheader(); w.writerows(lignes)
 fiables = {l['point'] for l in lignes if l['point_fiable'] == 'oui'}
 sauf1 = {l['point'] for l in lignes if l['point_fiable'] == 'oui sauf 1 frappe'}
+gardees = sum(l['point_fiable'].startswith('oui') for l in lignes)
 print(f"{len(lignes)} frappes placées sur {len({l['point'] for l in lignes})} points ; points fiables : {len(fiables)} ; "
       f"fiables sauf 1 frappe : {len(sauf1)} ; points ambigus ignorés : {ambigus}")
+print(f"frappes des points gardés (oui…) : {gardees}")
 print(f"garde-fou « ordre des coups » : {len(desordre)} point(s) mis en « non » : {desordre if desordre else 'aucun'}")
+print(f"points gardés en partie (« oui sauf N frappes ») : {partiels if partiels else 'aucun'}")
+print('points écartés après contrôle à l oeil (POINTS_ECARTES) : ' + ' ; '.join(f'{n} ({r})' for n, r in POINTS_ECARTES.items()))
 
 # graphique de contrôle d'un point : vitesse du poignet des 2 joueurs, impacts sonores, frappes placées
 try:

@@ -73,10 +73,10 @@ Ces commandes sont écrites pour un Mac avec Homebrew. Le LISEZMOI est écrit po
 ## Résultats clés (match entier)
 | Mesure | Résultat |
 |---|---|
-| Frappes dans le dataset | **1 132**, sur 215 points fiables (1 441 coups dans le MCP) |
+| Frappes dans le dataset | **1 189**, sur 224 points, soit 82,5 % des 1 441 coups du MCP ; 228 marquées `a_verifier` (raison dans `raison_a_verifier`) |
 | Précision de l'instant d'impact, mesurée à la main sur les points 18 et 185 | **34/47** frappes à ±1 image (0,04 s), contre 16/47 avant le recalage sur le son |
-| Contrôle visuel des étiquettes (30 frappes tirées au hasard, graine 2026) | **30/30** joueurs justes, **30/30** types de coup justes |
-| Classification du type de coup (4 classes, fenêtre de 26 images) | **90,9 %** d'exactitude (base naïve (toujours Coup droit) : 33,5 %), **84,0 %** en exactitude équilibrée (balanced accuracy) (base naïve : 25,0 %) |
+| Contrôle visuel des étiquettes (30 frappes tirées au hasard, graine 2026) | **30/30** joueurs justes, **30/30** types de coup justes (une de ces frappes, 156_10, n'est plus dans le dataset : son point a été écarté) |
+| Classification du type de coup (4 classes, fenêtre de 26 images) | **91,8 %** d'exactitude (base naïve (toujours Coup droit) : 33,8 %), **84,2 %** en exactitude équilibrée (balanced accuracy) (base naïve : 25,0 %) |
 
 Les détails de la classification sont dans `scripts_analyse_match/resultats/11_classification/rapport.txt`.
 

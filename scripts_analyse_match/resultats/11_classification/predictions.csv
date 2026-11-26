@@ -1,4 +1,6 @@
 ﻿id;point;joueur;type_coup;classe_vraie;classe_predite;correct;a_verifier
+frappe_001_01;1;Djokovic;Service;Service;Service;oui;non
+frappe_001_02;1;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_002_01;2;Djokovic;Service;Service;Service;oui;non
 frappe_002_02;2;Djokovic;Service;Service;Service;oui;non
 frappe_002_03;2;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
@@ -31,7 +33,7 @@ frappe_012_01;12;Alcaraz;Service;Service;Service;oui;non
 frappe_012_02;12;Djokovic;Coup droit;Coup droit;Revers;non;oui
 frappe_012_03;12;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_013_01;13;Djokovic;Service;Service;Service;oui;non
-frappe_013_02;13;Alcaraz;Slice CD;Slice;Slice;oui;non
+frappe_013_02;13;Alcaraz;Slice CD;Slice;Coup droit;non;non
 frappe_015_01;15;Djokovic;Service;Service;Service;oui;non
 frappe_015_02;15;Alcaraz;Revers;Revers;Slice;non;non
 frappe_015_03;15;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
@@ -105,7 +107,7 @@ frappe_025_07;25;Djokovic;Revers;Revers;Coup droit;non;oui
 frappe_025_08;25;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_025_09;25;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_025_10;25;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
-frappe_025_11;25;Djokovic;Coup droit;Coup droit;Slice;non;non
+frappe_025_11;25;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_025_12;25;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_026_01;26;Djokovic;Service;Service;Service;oui;non
 frappe_026_02;26;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
@@ -163,6 +165,8 @@ frappe_039_01;39;Alcaraz;Service;Service;Service;oui;oui
 frappe_039_02;39;Djokovic;Revers;Revers;Revers;oui;non
 frappe_040_01;40;Djokovic;Service;Service;Service;oui;non
 frappe_040_02;40;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_041_01;41;Djokovic;Service;Service;Service;oui;non
+frappe_041_02;41;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_042_01;42;Djokovic;Service;Service;Service;oui;non
 frappe_042_02;42;Alcaraz;Slice revers;Slice;Slice;oui;non
 frappe_042_03;42;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
@@ -189,7 +193,7 @@ frappe_047_01;47;Alcaraz;Service;Service;Service;oui;non
 frappe_047_02;47;Djokovic;Slice revers;Slice;Revers;non;non
 frappe_047_03;47;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_048_01;48;Alcaraz;Service;Service;Service;oui;non
-frappe_048_02;48;Djokovic;Slice CD;Slice;Slice;oui;non
+frappe_048_02;48;Djokovic;Slice CD;Slice;Coup droit;non;non
 frappe_049_01;49;Alcaraz;Service;Service;Service;oui;oui
 frappe_049_02;49;Djokovic;Coup droit;Coup droit;Revers;non;oui
 frappe_051_01;51;Djokovic;Service;Service;Service;oui;non
@@ -225,7 +229,7 @@ frappe_053_17;53;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_054_01;54;Djokovic;Service;Service;Service;oui;non
 frappe_054_02;54;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_054_03;54;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
-frappe_054_04;54;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_054_04;54;Alcaraz;Coup droit;Coup droit;Slice;non;non
 frappe_055_01;55;Djokovic;Service;Service;Service;oui;non
 frappe_055_02;55;Djokovic;Service;Service;Service;oui;non
 frappe_055_03;55;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
@@ -252,7 +256,7 @@ frappe_058_08;58;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_058_09;58;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_058_10;58;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_058_11;58;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
-frappe_058_12;58;Alcaraz;Slice CD;Slice;Slice;oui;non
+frappe_058_12;58;Alcaraz;Slice CD;Slice;Coup droit;non;non
 frappe_058_13;58;Djokovic;Revers;Revers;Revers;oui;non
 frappe_059_01;59;Djokovic;Service;Service;Service;oui;non
 frappe_059_02;59;Djokovic;Service;Service;Service;oui;non
@@ -283,12 +287,12 @@ frappe_063_02;63;Djokovic;Slice revers;Slice;Slice;oui;non
 frappe_064_01;64;Alcaraz;Service;Service;Service;oui;non
 frappe_064_02;64;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_065_01;65;Alcaraz;Service;Service;Service;oui;non
-frappe_065_02;65;Djokovic;Revers;Revers;Revers;oui;non
+frappe_065_02;65;Djokovic;Revers;Revers;Slice;non;non
 frappe_066_01;66;Alcaraz;Service;Service;Service;oui;non
 frappe_068_01;68;Djokovic;Service;Service;Service;oui;oui
 frappe_068_02;68;Alcaraz;Revers;Revers;Coup droit;non;oui
 frappe_068_04;68;Alcaraz;Coup droit;Coup droit;Revers;non;oui
-frappe_068_06;68;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_068_06;68;Alcaraz;Revers;Revers;Revers;oui;oui
 frappe_069_01;69;Djokovic;Service;Service;Service;oui;non
 frappe_069_02;69;Djokovic;Service;Service;Service;oui;non
 frappe_069_03;69;Alcaraz;Revers;Revers;Revers;oui;non
@@ -316,20 +320,6 @@ frappe_078_07;78;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_078_08;78;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_078_09;78;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_078_10;78;Alcaraz;Slice revers;Slice;Slice;oui;non
-frappe_079_01;79;Djokovic;Service;Service;Coup droit;non;non
-frappe_079_02;79;Alcaraz;Coup droit;Coup droit;Revers;non;non
-frappe_079_03;79;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
-frappe_079_04;79;Alcaraz;Revers;Revers;Revers;oui;non
-frappe_079_05;79;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
-frappe_079_06;79;Alcaraz;Revers;Revers;Revers;oui;oui
-frappe_079_07;79;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
-frappe_079_08;79;Alcaraz;Revers;Revers;Revers;oui;non
-frappe_079_09;79;Djokovic;Coup droit;Coup droit;Slice;non;non
-frappe_079_10;79;Alcaraz;Revers;Revers;Coup droit;non;non
-frappe_079_11;79;Djokovic;Slice revers;Slice;Revers;non;non
-frappe_079_12;79;Alcaraz;Coup droit;Coup droit;Revers;non;non
-frappe_079_13;79;Djokovic;Revers;Revers;Slice;non;oui
-frappe_079_14;79;Alcaraz;Revers;Revers;Coup droit;non;oui
 frappe_080_01;80;Djokovic;Service;Service;Service;oui;non
 frappe_080_02;80;Djokovic;Service;Service;Service;oui;non
 frappe_080_03;80;Alcaraz;Revers;Revers;Revers;oui;oui
@@ -337,7 +327,7 @@ frappe_081_01;81;Djokovic;Service;Service;Service;oui;oui
 frappe_081_02;81;Alcaraz;Slice CD;Slice;Revers;non;oui
 frappe_082_01;82;Djokovic;Service;Service;Service;oui;non
 frappe_083_01;83;Djokovic;Service;Service;Service;oui;non
-frappe_083_02;83;Alcaraz;Revers;Revers;Slice;non;non
+frappe_083_02;83;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_083_03;83;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_084_01;84;Djokovic;Service;Service;Service;oui;non
 frappe_084_02;84;Alcaraz;Coup droit;Coup droit;Revers;non;non
@@ -369,9 +359,9 @@ frappe_088_01;88;Alcaraz;Service;Service;Service;oui;non
 frappe_088_02;88;Djokovic;Revers;Revers;Revers;oui;non
 frappe_088_03;88;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_089_01;89;Alcaraz;Service;Service;Service;oui;non
-frappe_090_01;90;Alcaraz;Service;Service;Service;oui;non
-frappe_090_02;90;Alcaraz;Service;Service;Coup droit;non;non
-frappe_090_03;90;Djokovic;Coup droit;Coup droit;Revers;non;non
+frappe_090_01;90;Alcaraz;Service;Service;Service;oui;oui
+frappe_090_02;90;Alcaraz;Service;Service;Coup droit;non;oui
+frappe_090_03;90;Djokovic;Coup droit;Coup droit;Revers;non;oui
 frappe_090_04;90;Alcaraz;Coup droit;Coup droit;Revers;non;oui
 frappe_090_05;90;Djokovic;Revers;Revers;Revers;oui;oui
 frappe_091_01;91;Djokovic;Service;Service;Revers;non;oui
@@ -379,12 +369,19 @@ frappe_091_02;91;Alcaraz;Slice revers;Slice;Revers;non;oui
 frappe_091_03;91;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_092_01;92;Djokovic;Service;Service;Service;oui;non
 frappe_092_02;92;Djokovic;Service;Service;Service;oui;non
-frappe_092_03;92;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_092_03;92;Alcaraz;Revers;Revers;Slice;non;non
 frappe_092_04;92;Djokovic;Revers;Revers;Revers;oui;non
 frappe_092_05;92;Alcaraz;Slice CD;Slice;Coup droit;non;non
 frappe_093_01;93;Djokovic;Service;Service;Service;oui;non
 frappe_093_02;93;Alcaraz;Slice CD;Slice;Coup droit;non;oui
 frappe_093_03;93;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_094_01;94;Djokovic;Service;Service;Service;oui;non
+frappe_094_02;94;Djokovic;Service;Service;Service;oui;non
+frappe_094_03;94;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_094_04;94;Djokovic;Revers;Revers;Revers;oui;non
+frappe_094_05;94;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_094_06;94;Djokovic;Revers;Revers;Revers;oui;non
+frappe_094_07;94;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_095_01;95;Djokovic;Service;Service;Service;oui;non
 frappe_095_02;95;Alcaraz;Slice CD;Slice;Coup droit;non;non
 frappe_095_03;95;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
@@ -394,10 +391,10 @@ frappe_095_06;95;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_095_07;95;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_097_01;97;Alcaraz;Service;Service;Service;oui;non
 frappe_097_02;97;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
-frappe_098_01;98;Alcaraz;Service;Service;Service;oui;non
-frappe_098_02;98;Djokovic;Revers;Revers;Revers;oui;non
-frappe_098_03;98;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
-frappe_098_04;98;Djokovic;Slice CD;Slice;Coup droit;non;non
+frappe_098_01;98;Alcaraz;Service;Service;Service;oui;oui
+frappe_098_02;98;Djokovic;Revers;Revers;Coup droit;non;oui
+frappe_098_03;98;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
+frappe_098_04;98;Djokovic;Slice CD;Slice;Coup droit;non;oui
 frappe_099_01;99;Alcaraz;Service;Service;Service;oui;non
 frappe_099_02;99;Alcaraz;Service;Service;Service;oui;non
 frappe_099_03;99;Djokovic;Revers;Revers;Revers;oui;non
@@ -411,7 +408,7 @@ frappe_101_04;101;Djokovic;Revers;Revers;Revers;oui;non
 frappe_101_05;101;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_106_01;106;Alcaraz;Service;Service;Service;oui;non
 frappe_106_02;106;Djokovic;Slice CD;Slice;Coup droit;non;non
-frappe_106_04;106;Djokovic;Slice revers;Slice;Coup droit;non;oui
+frappe_106_04;106;Djokovic;Slice revers;Slice;Revers;non;oui
 frappe_107_01;107;Alcaraz;Service;Service;Service;oui;non
 frappe_107_02;107;Djokovic;Slice revers;Slice;Slice;oui;oui
 frappe_107_03;107;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
@@ -434,6 +431,7 @@ frappe_108_15;108;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_108_16;108;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_109_01;109;Alcaraz;Service;Service;Service;oui;non
 frappe_109_02;109;Alcaraz;Service;Service;Service;oui;non
+frappe_110_01;110;Alcaraz;Service;Service;Service;oui;non
 frappe_111_01;111;Alcaraz;Service;Service;Service;oui;non
 frappe_111_02;111;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_111_03;111;Alcaraz;Slice CD;Slice;Coup droit;non;non
@@ -442,10 +440,14 @@ frappe_111_05;111;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_111_06;111;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_112_01;112;Alcaraz;Service;Service;Service;oui;non
 frappe_112_02;112;Djokovic;Revers;Revers;Revers;oui;non
+frappe_113_02;113;Djokovic;Service;Service;Service;oui;non
+frappe_113_03;113;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_113_04;113;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_113_05;113;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_114_01;114;Djokovic;Service;Service;Service;oui;non
 frappe_114_02;114;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_115_01;115;Djokovic;Service;Service;Service;oui;non
-frappe_115_02;115;Alcaraz;Slice revers;Slice;Slice;oui;non
+frappe_115_02;115;Alcaraz;Slice revers;Slice;Revers;non;non
 frappe_116_01;116;Djokovic;Service;Service;Service;oui;non
 frappe_116_02;116;Djokovic;Service;Service;Service;oui;non
 frappe_116_03;116;Alcaraz;Slice CD;Slice;Coup droit;non;non
@@ -480,12 +482,12 @@ frappe_124_01;124;Djokovic;Service;Service;Service;oui;non
 frappe_124_02;124;Djokovic;Service;Service;Service;oui;non
 frappe_124_03;124;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_124_04;124;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
-frappe_125_01;125;Djokovic;Service;Service;Service;oui;non
-frappe_125_02;125;Alcaraz;Slice CD;Slice;Slice;oui;non
-frappe_125_03;125;Djokovic;Revers;Revers;Revers;oui;oui
-frappe_125_04;125;Alcaraz;Slice revers;Slice;Slice;oui;non
+frappe_125_01;125;Djokovic;Service;Service;Service;oui;oui
+frappe_125_02;125;Alcaraz;Slice CD;Slice;Coup droit;non;oui
+frappe_125_03;125;Djokovic;Revers;Revers;Slice;non;oui
+frappe_125_04;125;Alcaraz;Slice revers;Slice;Slice;oui;oui
 frappe_126_01;126;Djokovic;Service;Service;Service;oui;non
-frappe_126_02;126;Alcaraz;Slice revers;Slice;Revers;non;non
+frappe_126_02;126;Alcaraz;Slice revers;Slice;Slice;oui;non
 frappe_127_01;127;Djokovic;Service;Service;Service;oui;non
 frappe_127_02;127;Djokovic;Service;Service;Service;oui;non
 frappe_127_03;127;Alcaraz;Revers;Revers;Revers;oui;non
@@ -534,7 +536,7 @@ frappe_136_01;136;Djokovic;Service;Service;Service;oui;oui
 frappe_136_02;136;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_136_03;136;Djokovic;Revers;Revers;Revers;oui;non
 frappe_137_01;137;Djokovic;Service;Service;Service;oui;non
-frappe_137_02;137;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_137_02;137;Alcaraz;Coup droit;Coup droit;Slice;non;non
 frappe_137_03;137;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_138_01;138;Djokovic;Service;Service;Service;oui;non
 frappe_138_02;138;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
@@ -567,10 +569,10 @@ frappe_143_11;143;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_143_12;143;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_143_13;143;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_143_14;143;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
-frappe_144_01;144;Alcaraz;Service;Service;Service;oui;non
-frappe_144_02;144;Djokovic;Coup droit;Coup droit;Revers;non;non
+frappe_144_01;144;Alcaraz;Service;Service;Service;oui;oui
+frappe_144_02;144;Djokovic;Coup droit;Coup droit;Revers;non;oui
 frappe_144_03;144;Alcaraz;Coup droit;Coup droit;Revers;non;oui
-frappe_144_04;144;Djokovic;Revers;Revers;Coup droit;non;non
+frappe_144_04;144;Djokovic;Revers;Revers;Coup droit;non;oui
 frappe_145_01;145;Alcaraz;Service;Service;Service;oui;non
 frappe_145_02;145;Djokovic;Slice revers;Slice;Revers;non;oui
 frappe_145_03;145;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
@@ -578,7 +580,19 @@ frappe_145_04;145;Djokovic;Revers;Revers;Revers;oui;non
 frappe_145_05;145;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_145_06;145;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_145_07;145;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
-frappe_145_08;145;Djokovic;Slice CD;Slice;Slice;oui;non
+frappe_145_08;145;Djokovic;Slice CD;Slice;Coup droit;non;non
+frappe_146_01;146;Alcaraz;Service;Service;Service;oui;non
+frappe_146_02;146;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
+frappe_146_03;146;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
+frappe_146_04;146;Djokovic;Revers;Revers;Slice;non;non
+frappe_146_05;146;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_146_06;146;Djokovic;Revers;Revers;Revers;oui;non
+frappe_146_07;146;Alcaraz;Revers;Revers;Revers;oui;oui
+frappe_146_09;146;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_146_10;146;Djokovic;Revers;Revers;Revers;oui;non
+frappe_146_11;146;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_146_12;146;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_146_13;146;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_147_01;147;Alcaraz;Service;Service;Service;oui;non
 frappe_147_02;147;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_148_01;148;Alcaraz;Service;Service;Service;oui;non
@@ -600,7 +614,7 @@ frappe_149_09;149;Alcaraz;Slice revers;Slice;Slice;oui;non
 frappe_149_10;149;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_149_11;149;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_149_12;149;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
-frappe_149_13;149;Alcaraz;Slice CD;Slice;Coup droit;non;oui
+frappe_149_13;149;Alcaraz;Slice CD;Slice;Slice;oui;oui
 frappe_149_14;149;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_150_01;150;Djokovic;Service;Service;Service;oui;non
 frappe_150_02;150;Djokovic;Service;Service;Service;oui;non
@@ -618,37 +632,32 @@ frappe_152_03;152;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_152_04;152;Djokovic;Revers;Revers;Revers;oui;non
 frappe_152_05;152;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_152_06;152;Djokovic;Revers;Revers;Revers;oui;oui
-frappe_152_07;152;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
+frappe_152_07;152;Alcaraz;Coup droit;Coup droit;Slice;non;oui
 frappe_153_01;153;Djokovic;Service;Service;Service;oui;non
 frappe_153_02;153;Alcaraz;Revers;Revers;Slice;non;non
 frappe_154_01;154;Djokovic;Service;Service;Service;oui;non
 frappe_154_02;154;Djokovic;Service;Service;Service;oui;non
 frappe_154_03;154;Alcaraz;Revers;Revers;Revers;oui;non
-frappe_156_01;156;Alcaraz;Service;Service;Coup droit;non;non
-frappe_156_02;156;Djokovic;Coup droit;Coup droit;Revers;non;non
-frappe_156_03;156;Alcaraz;Coup droit;Coup droit;Revers;non;non
-frappe_156_04;156;Djokovic;Revers;Revers;Revers;oui;non
-frappe_156_05;156;Alcaraz;Revers;Revers;Coup droit;non;non
-frappe_156_06;156;Djokovic;Revers;Revers;Coup droit;non;oui
-frappe_156_07;156;Alcaraz;Coup droit;Coup droit;Revers;non;oui
-frappe_156_08;156;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
-frappe_156_09;156;Alcaraz;Revers;Revers;Revers;oui;non
-frappe_156_10;156;Djokovic;Revers;Revers;Revers;oui;non
-frappe_156_11;156;Alcaraz;Revers;Revers;Revers;oui;non
-frappe_156_12;156;Djokovic;Revers;Revers;Revers;oui;non
-frappe_156_13;156;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_157_01;157;Alcaraz;Service;Service;Service;oui;non
 frappe_157_02;157;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
-frappe_158_01;158;Alcaraz;Service;Service;Service;oui;non
+frappe_158_01;158;Alcaraz;Service;Service;Service;oui;oui
 frappe_158_02;158;Djokovic;Revers;Revers;Coup droit;non;oui
 frappe_158_04;158;Djokovic;Slice revers;Slice;Revers;non;oui
-frappe_158_05;158;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_158_05;158;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_159_01;159;Alcaraz;Service;Service;Service;oui;non
 frappe_159_02;159;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_160_01;160;Alcaraz;Service;Service;Service;oui;non
 frappe_160_02;160;Djokovic;Revers;Revers;Revers;oui;non
 frappe_160_03;160;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_160_04;160;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_161_01;161;Alcaraz;Service;Service;Service;oui;non
+frappe_161_02;161;Djokovic;Revers;Revers;Revers;oui;oui
+frappe_161_03;161;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_161_04;161;Djokovic;Revers;Revers;Revers;oui;oui
+frappe_161_05;161;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_161_06;161;Djokovic;Revers;Revers;Revers;oui;oui
+frappe_161_07;161;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_161_08;161;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_162_01;162;Alcaraz;Service;Service;Service;oui;non
 frappe_162_02;162;Alcaraz;Service;Service;Service;oui;non
 frappe_162_03;162;Djokovic;Revers;Revers;Revers;oui;non
@@ -660,7 +669,7 @@ frappe_163_04;163;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_163_05;163;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_164_01;164;Djokovic;Service;Service;Service;oui;non
 frappe_164_02;164;Djokovic;Service;Service;Service;oui;non
-frappe_164_03;164;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_164_03;164;Alcaraz;Revers;Revers;Coup droit;non;non
 frappe_164_04;164;Djokovic;Revers;Revers;Revers;oui;non
 frappe_164_05;164;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_164_06;164;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
@@ -679,7 +688,7 @@ frappe_167_02;167;Alcaraz;Slice revers;Slice;Slice;oui;non
 frappe_167_03;167;Djokovic;Revers;Revers;Revers;oui;non
 frappe_168_01;168;Alcaraz;Service;Service;Service;oui;non
 frappe_168_02;168;Alcaraz;Service;Service;Service;oui;non
-frappe_168_03;168;Djokovic;Slice revers;Slice;Revers;non;non
+frappe_168_03;168;Djokovic;Slice revers;Slice;Slice;oui;non
 frappe_169_01;169;Alcaraz;Service;Service;Service;oui;non
 frappe_169_02;169;Alcaraz;Service;Service;Service;oui;non
 frappe_169_03;169;Djokovic;Revers;Revers;Revers;oui;non
@@ -709,7 +718,7 @@ frappe_174_01;174;Alcaraz;Service;Service;Service;oui;non
 frappe_174_02;174;Alcaraz;Service;Service;Service;oui;non
 frappe_175_01;175;Alcaraz;Service;Service;Service;oui;non
 frappe_175_02;175;Djokovic;Revers;Revers;Revers;oui;oui
-frappe_175_03;175;Alcaraz;Revers;Revers;Revers;oui;oui
+frappe_175_03;175;Alcaraz;Revers;Revers;Coup droit;non;oui
 frappe_175_04;175;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_175_05;175;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_175_06;175;Djokovic;Revers;Revers;Revers;oui;non
@@ -721,7 +730,7 @@ frappe_175_11;175;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_175_12;175;Djokovic;Revers;Revers;Revers;oui;non
 frappe_175_13;175;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_176_01;176;Djokovic;Service;Service;Service;oui;oui
-frappe_176_02;176;Alcaraz;Revers;Revers;Revers;oui;oui
+frappe_176_02;176;Alcaraz;Revers;Revers;Slice;non;oui
 frappe_176_03;176;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_176_04;176;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_176_05;176;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
@@ -775,12 +784,12 @@ frappe_185_22;185;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_185_23;185;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_186_01;186;Djokovic;Service;Service;Service;oui;non
 frappe_186_02;186;Djokovic;Service;Service;Service;oui;non
-frappe_187_01;187;Djokovic;Service;Service;Service;oui;non
+frappe_187_01;187;Djokovic;Service;Service;Service;oui;oui
 frappe_187_02;187;Djokovic;Service;Service;Service;oui;oui
 frappe_187_03;187;Alcaraz;Coup droit;Coup droit;Revers;non;oui
-frappe_187_04;187;Djokovic;Revers;Revers;Coup droit;non;non
-frappe_187_05;187;Alcaraz;Revers;Revers;Coup droit;non;non
-frappe_187_06;187;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_187_04;187;Djokovic;Revers;Revers;Coup droit;non;oui
+frappe_187_05;187;Alcaraz;Revers;Revers;Coup droit;non;oui
+frappe_187_06;187;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_187_07;187;Alcaraz;Coup droit;Coup droit;Revers;non;oui
 frappe_187_08;187;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_188_01;188;Djokovic;Service;Service;Service;oui;non
@@ -812,7 +821,7 @@ frappe_193_03;193;Djokovic;Revers;Revers;Revers;oui;non
 frappe_193_04;193;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_194_01;194;Alcaraz;Service;Service;Service;oui;non
 frappe_194_02;194;Alcaraz;Service;Service;Service;oui;non
-frappe_196_01;196;Alcaraz;Service;Service;Coup droit;non;oui
+frappe_196_01;196;Alcaraz;Service;Service;Service;oui;oui
 frappe_196_02;196;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_197_01;197;Alcaraz;Service;Service;Service;oui;non
 frappe_197_02;197;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
@@ -840,7 +849,7 @@ frappe_202_02;202;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_202_03;202;Djokovic;Revers;Revers;Revers;oui;non
 frappe_202_04;202;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_203_01;203;Djokovic;Service;Service;Service;oui;non
-frappe_203_02;203;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_203_02;203;Alcaraz;Revers;Revers;Slice;non;non
 frappe_205_01;205;Alcaraz;Service;Service;Service;oui;non
 frappe_205_02;205;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_205_03;205;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
@@ -855,7 +864,7 @@ frappe_208_04;208;Djokovic;Revers;Revers;Revers;oui;non
 frappe_208_06;208;Djokovic;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_209_01;209;Djokovic;Service;Service;Service;oui;non
 frappe_209_02;209;Alcaraz;Slice revers;Slice;Slice;oui;non
-frappe_209_03;209;Djokovic;Revers;Revers;Slice;non;non
+frappe_209_03;209;Djokovic;Revers;Revers;Revers;oui;non
 frappe_209_04;209;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_210_01;210;Djokovic;Service;Service;Service;oui;non
 frappe_210_02;210;Djokovic;Service;Service;Service;oui;non
@@ -863,9 +872,9 @@ frappe_210_03;210;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_210_04;210;Djokovic;Revers;Revers;Revers;oui;non
 frappe_210_05;210;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_211_01;211;Djokovic;Service;Service;Service;oui;oui
-frappe_211_02;211;Alcaraz;Coup droit;Coup droit;Revers;non;oui
+frappe_211_02;211;Alcaraz;Coup droit;Coup droit;Slice;non;oui
 frappe_211_03;211;Djokovic;Revers;Revers;Revers;oui;oui
-frappe_211_04;211;Alcaraz;Slice revers;Slice;Revers;non;non
+frappe_211_04;211;Alcaraz;Slice revers;Slice;Revers;non;oui
 frappe_212_01;212;Djokovic;Service;Service;Service;oui;non
 frappe_212_02;212;Djokovic;Service;Service;Service;oui;non
 frappe_212_03;212;Alcaraz;Revers;Revers;Revers;oui;non
@@ -919,9 +928,9 @@ frappe_216_03;216;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_216_04;216;Djokovic;Revers;Revers;Revers;oui;non
 frappe_216_05;216;Alcaraz;Slice revers;Slice;Revers;non;non
 frappe_216_06;216;Djokovic;Revers;Revers;Revers;oui;oui
-frappe_216_07;216;Alcaraz;Revers;Revers;Coup droit;non;oui
+frappe_216_07;216;Alcaraz;Revers;Revers;Revers;oui;oui
 frappe_216_08;216;Djokovic;Revers;Revers;Slice;non;oui
-frappe_216_09;216;Alcaraz;Revers;Revers;Slice;non;non
+frappe_216_09;216;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_217_01;217;Alcaraz;Service;Service;Service;oui;non
 frappe_217_02;217;Djokovic;Revers;Revers;Revers;oui;non
 frappe_217_03;217;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
@@ -965,19 +974,38 @@ frappe_223_08;223;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_224_01;224;Djokovic;Service;Service;Service;oui;non
 frappe_224_02;224;Djokovic;Service;Service;Service;oui;non
 frappe_224_03;224;Alcaraz;Revers;Revers;Revers;oui;non
-frappe_224_04;224;Djokovic;Slice revers;Slice;Revers;non;non
+frappe_224_04;224;Djokovic;Slice revers;Slice;Slice;oui;non
 frappe_225_01;225;Djokovic;Service;Service;Service;oui;non
+frappe_226_01;226;Djokovic;Service;Service;Service;oui;non
+frappe_226_02;226;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_226_03;226;Djokovic;Revers;Revers;Revers;oui;oui
+frappe_226_04;226;Alcaraz;Revers;Revers;Revers;oui;oui
+frappe_226_05;226;Djokovic;Revers;Revers;Revers;oui;oui
+frappe_226_06;226;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_226_07;226;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_226_08;226;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_226_09;226;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_226_10;226;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_226_11;226;Djokovic;Revers;Revers;Revers;oui;non
+frappe_226_12;226;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_226_13;226;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_226_14;226;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_226_15;226;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_226_16;226;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_226_17;226;Djokovic;Revers;Revers;Revers;oui;oui
 frappe_227_01;227;Djokovic;Service;Service;Service;oui;non
 frappe_227_02;227;Djokovic;Service;Service;Service;oui;non
 frappe_227_03;227;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
 frappe_228_01;228;Djokovic;Service;Service;Service;oui;non
-frappe_228_02;228;Alcaraz;Coup droit;Coup droit;Slice;non;non
+frappe_228_02;228;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_228_03;228;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_228_04;228;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_228_05;228;Djokovic;Revers;Revers;Revers;oui;oui
 frappe_228_06;228;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_228_07;228;Djokovic;Revers;Revers;Revers;oui;non
 frappe_228_08;228;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_229_01;229;Djokovic;Service;Service;Service;oui;non
+frappe_229_02;229;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_230_01;230;Djokovic;Service;Service;Service;oui;non
 frappe_230_02;230;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_231_01;231;Djokovic;Service;Service;Service;oui;non
@@ -1018,12 +1046,38 @@ frappe_245_02;245;Alcaraz;Revers;Revers;Slice;non;non
 frappe_245_03;245;Djokovic;Revers;Revers;Revers;oui;oui
 frappe_245_04;245;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_245_05;245;Djokovic;Revers;Revers;Revers;oui;non
+frappe_246_01;246;Djokovic;Service;Service;Service;oui;non
+frappe_246_02;246;Djokovic;Service;Service;Service;oui;non
+frappe_246_03;246;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_246_04;246;Djokovic;Revers;Revers;Revers;oui;non
+frappe_246_05;246;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_246_06;246;Djokovic;Revers;Revers;Revers;oui;non
+frappe_246_07;246;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_246_08;246;Djokovic;Revers;Revers;Revers;oui;non
+frappe_246_09;246;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_246_10;246;Djokovic;Revers;Revers;Revers;oui;non
+frappe_246_11;246;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_246_12;246;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_246_13;246;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_246_14;246;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_246_15;246;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_246_16;246;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_246_17;246;Alcaraz;Revers;Revers;Revers;oui;non
+frappe_246_18;246;Djokovic;Revers;Revers;Revers;oui;non
+frappe_246_19;246;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_246_20;246;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
+frappe_246_21;246;Alcaraz;Coup droit;Coup droit;Coup droit;oui;oui
+frappe_246_22;246;Djokovic;Revers;Revers;Revers;oui;oui
+frappe_246_23;246;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_246_24;246;Djokovic;Coup droit;Coup droit;Coup droit;oui;non
 frappe_247_01;247;Djokovic;Service;Service;Service;oui;non
 frappe_247_02;247;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
 frappe_247_03;247;Djokovic;Revers;Revers;Revers;oui;non
 frappe_247_04;247;Alcaraz;Revers;Revers;Revers;oui;non
 frappe_247_05;247;Djokovic;Revers;Revers;Revers;oui;non
 frappe_247_06;247;Alcaraz;Coup droit;Coup droit;Coup droit;oui;non
+frappe_248_01;248;Djokovic;Service;Service;Service;oui;non
+frappe_248_02;248;Alcaraz;Slice revers;Slice;Revers;non;oui
 frappe_249_01;249;Djokovic;Service;Service;Service;oui;oui
 frappe_249_02;249;Alcaraz;Coup droit;Coup droit;Revers;non;oui
 frappe_250_01;250;Djokovic;Service;Service;Service;oui;oui
