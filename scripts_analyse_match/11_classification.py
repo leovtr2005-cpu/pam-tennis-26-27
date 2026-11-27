@@ -29,7 +29,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import balanced_accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import StratifiedGroupKFold
 
-from commun import MAINS, RESULTATS
+from commun import JOUEURS, MAINS, RESULTATS
 
 GRAINE = 0
 CLASSES_4 = ['Service', 'Coup droit', 'Revers', 'Slice']
@@ -185,7 +185,8 @@ ecrire(classification_report(y_tout[m5], p5, labels=CLASSES_5, digits=3, zero_di
 
 # un joueur -> l'autre
 ecrire('--- Appris sur un joueur, testé sur l autre (version B, 4 classes)')
-for appris, teste in (('Djokovic', 'Alcaraz'), ('Alcaraz', 'Djokovic')):
+J1, J2 = JOUEURS['1'], JOUEURS['2']                     # les deux joueurs du match (commun.py)
+for appris, teste in ((J1, J2), (J2, J1)):
     ma, mt = m4 & (joueurs == appris), m4 & (joueurs == teste)
     p = foret().fit(X_B[ma], y_tout[ma]).predict(X_B[mt])
     n_ = DummyClassifier(strategy='most_frequent').fit(X_B[ma], y_tout[ma]).predict(X_B[mt])
