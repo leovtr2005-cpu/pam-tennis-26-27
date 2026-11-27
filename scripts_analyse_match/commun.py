@@ -51,6 +51,8 @@ MATCHS = {
             156: "décalage des étiquettes détecté par désaccord IA/MCP (6/13), confirmé par inversions coup droit/revers",
         },
         # script 09b : frappes retirées SEULES après contrôle à l'oeil (le reste du point est gardé), avec la raison
+        # script 09c : points dont l'impact est mesuré à la main, image par image (impact_reel.csv)
+        POINTS_A_MESURER=[18, 185],
         FRAPPES_ECARTEES={
             'frappe_113_01': "1re balle (faute) : à l'impact, Djokovic se prépare mais ne frappe pas",
             'frappe_146_08': "impact placé entre deux gestes : le coup droit est plus loin dans le clip",

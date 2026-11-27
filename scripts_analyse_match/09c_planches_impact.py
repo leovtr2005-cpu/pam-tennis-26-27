@@ -27,14 +27,14 @@ import csv
 import cv2
 import numpy as np
 
-from commun import RESULTATS, numero_image
+from commun import REGLAGE, RESULTATS, numero_image
 
 DATASET = RESULTATS / '09b_dataset_complet'
 sortie = RESULTATS / 'planches_impact'
 sortie.mkdir(exist_ok=True)
 IMPACT = 16                      # numéro (de 1 à 26) de l'image de l'impact actuel dans les clips
-POINTS_A_MESURER = [18, 185]     # seuls ces points reçoivent des lignes à remplir dans impact_reel.csv
-                                 # (et leurs planches) ; ajouter un numéro pour mesurer un nouveau point
+POINTS_A_MESURER = REGLAGE['POINTS_A_MESURER']   # seuls ces points reçoivent des lignes à remplir dans
+                                 # impact_reel.csv (et leurs planches) ; réglage du match (commun.py)
 CASE = 192                       # taille d'une image de la planche, en pixels
 COLS, RANGS = 7, 4               # 7 x 4 = 28 cases pour 26 images
 
