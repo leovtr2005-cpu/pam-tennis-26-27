@@ -33,6 +33,11 @@ MATCHS = {
         REVERS={'Djokovic': 'deux mains', 'Alcaraz': 'deux mains'},    # revers à une ou deux mains (script 09b)
         DOSSIER_VIDEO=PAM / '2_Video_match',             # dossier des fichiers match_*.mp4
         FPS=25.0,                                        # cadence de la vidéo (images/s), vérifiée par ffprobe
+        # bandeau de score (script 04), en pixels dans l'image 1920x1080 : propre au diffuseur / tournoi
+        BANDEAU=dict(ZONE=(40, 900, 760, 120),           # x, y, largeur, hauteur de la zone découpée
+                     LIGNES_Y=[36, 80],                  # haut de la ligne du joueur 1 et du joueur 2 dans la zone
+                     CHIFFRES_X=(375, 655),              # bande où sont les chiffres
+                     SERVEUR_X=(315, 372)),              # zone du petit trait jaune qui indique le serveur
     ),
 }
 MATCH_PAR_DEFAUT = 'ao2025_qf_djokovic_alcaraz'
@@ -45,6 +50,7 @@ REGLAGE = MATCHS[MATCH]
 MCP_ID, MCP_CSV, URL_YOUTUBE = REGLAGE['MCP_ID'], REGLAGE['MCP_CSV'], REGLAGE['URL_YOUTUBE']
 JOUEURS, MAINS, REVERS = REGLAGE['JOUEURS'], REGLAGE['MAINS'], REGLAGE['REVERS']
 FPS = REGLAGE.get('FPS', 25.0)
+BANDEAU = REGLAGE['BANDEAU']
 DOSSIER_VIDEO = Path(os.environ.get('PAM_VIDEO', REGLAGE['DOSSIER_VIDEO']))
 RESULTATS = ICI / 'resultats' / MATCH                  # tout ce que les scripts produisent, un dossier PAR MATCH
 RESULTATS.mkdir(parents=True, exist_ok=True)

@@ -27,13 +27,13 @@ import cv2
 import numpy as np
 import pytesseract
 
-from commun import POINTS, RESULTATS, Video, points_a_traiter
+from commun import BANDEAU, POINTS, RESULTATS, Video, points_a_traiter
 
-# position du bandeau de score (pixels, image 1920x1080) : propre au diffuseur (Open d'Australie)
-ZONE = (40, 900, 760, 120)       # x, y, largeur, hauteur de la zone découpée
-LIGNES_Y = [36, 80]              # haut de la ligne Djokovic et de la ligne Alcaraz dans la zone
-CHIFFRES_X = (375, 655)          # bande où sont les chiffres
-SERVEUR_X = (315, 372)           # zone du petit trait jaune qui indique le serveur
+# position du bandeau de score (pixels, image 1920x1080) : propre au diffuseur, réglée par match (commun.py, BANDEAU)
+ZONE = BANDEAU['ZONE']                 # x, y, largeur, hauteur de la zone découpée
+LIGNES_Y = BANDEAU['LIGNES_Y']         # haut de la ligne du joueur 1 et du joueur 2 dans la zone
+CHIFFRES_X = BANDEAU['CHIFFRES_X']     # bande où sont les chiffres
+SERVEUR_X = BANDEAU['SERVEUR_X']       # zone du petit trait jaune qui indique le serveur
 HL = 40                          # hauteur d'une ligne
 SAUT_SUSPECT = 10                # au-delà de 10 points d'écart d'un passage à l'autre : on prévient (score mal lu ?)
 SECONDES_PAR_COUP = 0.8          # en dessous, la vidéo du point est trop courte pour ses coups : on prévient
