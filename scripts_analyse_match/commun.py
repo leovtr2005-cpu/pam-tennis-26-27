@@ -2,7 +2,8 @@
 
 Tous les scripts importent ce fichier. On y règle :
   - où est la vidéo, où écrire les résultats ;
-  - le match (identifiant MCP, noms des joueurs) ;
+  - le match : son réglage dans MATCHS (identifiant MCP, joueurs, mains, revers, dossier vidéo, cadence FPS),
+    choisi par la variable d'environnement PAM_MATCH (par défaut : MATCH_PAR_DEFAUT) ;
   - les morceaux de vidéo et les points à traiter : TOUT LE MATCH par défaut, ou un seul point pour tester.
 """
 import glob
@@ -15,18 +16,38 @@ import numpy as np
 # ------------------------------------------------------------------ dossiers
 ICI = Path(__file__).resolve().parent                 # le dossier de ces scripts
 PAM = ICI.parent                                       # le dossier PAM
-DOSSIER_VIDEO = Path(os.environ.get('PAM_VIDEO', PAM / '2_Video_match'))
-RESULTATS = ICI / 'resultats'                          # tout ce que les scripts produisent
-RESULTATS.mkdir(exist_ok=True)
 
-# ------------------------------------------------------------------ le match
-URL_YOUTUBE = 'https://youtu.be/ATI9B7ZLof8'
-MCP_CSV = ('https://raw.githubusercontent.com/JeffSackmann/tennis_MatchChartingProject/'
-           'master/charting-m-points-2020s.csv')
-MCP_ID = '20250121-M-Australian_Open-QF-Novak_Djokovic-Carlos_Alcaraz'
-JOUEURS = {'1': 'Djokovic', '2': 'Alcaraz'}           # numérotation du MCP
-MAINS = {'Djokovic': 'droitier', 'Alcaraz': 'droitier'}      # main forte de chaque joueur (bras de frappe, script 09b)
-REVERS = {'Djokovic': 'deux mains', 'Alcaraz': 'deux mains'}  # revers à une ou deux mains (bras de frappe, script 09b)
+# ------------------------------------------------------------------ les matchs
+# Chaque match a son réglage. On choisit le match avec la variable d'environnement PAM_MATCH, sans toucher au code :
+#   PAM_MATCH=ao2025_qf_djokovic_alcaraz python3 07_detecter_frappes.py
+# Sans PAM_MATCH : MATCH_PAR_DEFAUT.
+MCP_HOMMES_2020 = ('https://raw.githubusercontent.com/JeffSackmann/tennis_MatchChartingProject/'
+                   'master/charting-m-points-2020s.csv')
+MATCHS = {
+    'ao2025_qf_djokovic_alcaraz': dict(
+        MCP_ID='20250121-M-Australian_Open-QF-Novak_Djokovic-Carlos_Alcaraz',
+        MCP_CSV=MCP_HOMMES_2020,                         # fichier MCP : hommes (m) / femmes (w), par décennie
+        URL_YOUTUBE='https://youtu.be/ATI9B7ZLof8',
+        JOUEURS={'1': 'Djokovic', '2': 'Alcaraz'},       # numérotation du MCP
+        MAINS={'Djokovic': 'droitier', 'Alcaraz': 'droitier'},         # main forte (bras de frappe, script 09b)
+        REVERS={'Djokovic': 'deux mains', 'Alcaraz': 'deux mains'},    # revers à une ou deux mains (script 09b)
+        DOSSIER_VIDEO=PAM / '2_Video_match',             # dossier des fichiers match_*.mp4
+        FPS=25.0,                                        # cadence de la vidéo (images/s), vérifiée par ffprobe
+    ),
+}
+MATCH_PAR_DEFAUT = 'ao2025_qf_djokovic_alcaraz'
+MATCH = os.environ.get('PAM_MATCH', MATCH_PAR_DEFAUT)
+if MATCH not in MATCHS:
+    raise SystemExit(f"Match inconnu : PAM_MATCH={MATCH}. Matchs réglés dans commun.py : {', '.join(MATCHS)}")
+REGLAGE = MATCHS[MATCH]
+
+# les réglages du match choisi, sous les noms que les scripts utilisent déjà
+MCP_ID, MCP_CSV, URL_YOUTUBE = REGLAGE['MCP_ID'], REGLAGE['MCP_CSV'], REGLAGE['URL_YOUTUBE']
+JOUEURS, MAINS, REVERS = REGLAGE['JOUEURS'], REGLAGE['MAINS'], REGLAGE['REVERS']
+FPS = REGLAGE.get('FPS', 25.0)
+DOSSIER_VIDEO = Path(os.environ.get('PAM_VIDEO', REGLAGE['DOSSIER_VIDEO']))
+RESULTATS = ICI / 'resultats'                          # tout ce que les scripts produisent (par match : étape 1b)
+RESULTATS.mkdir(exist_ok=True)
 
 # ------------------------------------------------------------------ ce qu'on traite
 # TOUT LE MATCH (par défaut) :  MORCEAUX = None  et  POINTS = None
@@ -59,7 +80,17 @@ class Video:
         self.durees = [float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
                                                       '-of', 'csv=p=0', f])) for f in self.fichiers]
         self.debuts = list(np.cumsum([0.0] + self.durees[:-1]))
-        self.largeur, self.hauteur, self.fps = 1920, 1080, 25.0
+        self.largeur, self.hauteur, self.fps = 1920, 1080, FPS
+        # CONTRÔLE de la cadence : tous les calculs (numéros d'image, fenêtres de 26 images, écarts entre coups,
+        # retard du son) supposent FPS images/s. Une vidéo à une autre cadence fausserait tout sans prévenir.
+        for f in self.fichiers:
+            num, den = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                                                'stream=avg_frame_rate', '-of', 'csv=p=0', f]).decode().strip().split('/')
+            cadence = float(num) / float(den or 1)
+            if abs(cadence - FPS) > 0.01:
+                raise SystemExit(f"ARRÊT : {Path(f).name} est à {cadence:.3f} images/s, mais le réglage du match "
+                                 f"{MATCH} dit FPS = {FPS:g} (commun.py). Corriger FPS dans MATCHS, ou ré-encoder la "
+                                 f"vidéo à {FPS:g} images/s (ffmpeg -i entree.mp4 -r {FPS:g} sortie.mp4).")
 
     def localiser(self, t):
         """Temps du match -> (numéro du morceau, temps dans ce morceau)."""
@@ -99,7 +130,7 @@ class Video:
         return np.frombuffer(b[:L * H * 3], np.uint8).reshape(H, L, 3).copy() if len(b) >= L * H * 3 else None
 
 
-def numero_image(t, fps=25.0):
+def numero_image(t, fps=FPS):
     """Temps (s) -> numéro de l'image dans la vidéo (un nombre ou un tableau).
     ATTENTION aux « demi-images » : un passage qui commence à X,5 s donne des temps du type 217503,5 images.
     ffmpeg, à qui on demande la vidéo à partir de ce temps, renvoie l'image SUIVANTE (217504) : on arrondit donc
