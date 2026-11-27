@@ -53,11 +53,10 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
-from commun import JOUEURS, RESULTATS, Video, points_a_traiter, vers_metres
+from commun import FPS, JOUEURS, REGLAGE, RESULTATS, Video, points_a_traiter, vers_metres
 
 # ------------------------------------------------------------------ réglages (réglés sur le point 18)
 SR = 16000                 # fréquence du son extrait (16 000 échantillons par seconde)
-FPS = 25.0
 SEUIL_PIC = 0.8            # hauteur minimale d'un pic (z-score + bonus son) ; la plus faible frappe du 07 vaut 0,99
 ECART_MIN = 0.45           # écart minimal (s) entre deux frappes, même de deux joueurs différents
 BONUS_SON = 0.5            # ajouté au signal si un impact sonore tombe tout près…
@@ -66,9 +65,10 @@ SEUIL_SERVICE = 0.3        # poignet droit au-dessus du nez d'au moins 0,3 taill
 DUREE_SERVICE = 4.0        # on cherche le service dans les 4 premières secondes du passage
 TOLERANCE = 0.25           # comparaison avec le 07 : même joueur à ±0,25 s
 # Qui est en haut de l'image ? Le 07 le déduit du MCP (serveur + changements de côté). Sans le MCP, on le
-# règle à la main. Vrai pour le point 18 ; les joueurs changent de côté tous les jeux impairs, donc pour
-# d'autres points les NOMS peuvent être faux (la comparaison, elle, se fait par côté et reste juste).
-DJOKOVIC_EN_HAUT = True
+# règle à la main, par match (commun.py, J1_EN_HAUT_SANS_MCP) : vrai pour le point de réglage (18 ici) ; les
+# joueurs changent de côté tous les jeux impairs, donc pour d'autres points les NOMS peuvent être faux (la
+# comparaison, elle, se fait par côté et reste juste).
+J1_EN_HAUT = REGLAGE['J1_EN_HAUT_SANS_MCP']
 
 video = Video()
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
@@ -78,8 +78,8 @@ dossier_sq = RESULTATS / '06_squelettes'
 nums = [n for n in points_a_traiter(tous_passages) if (dossier_sq / f'point_{n:03d}.npz').exists()]
 if not nums:
     raise SystemExit('Aucun squelette trouvé dans resultats/06_squelettes : lancer d\'abord le script 06.')
-NOM = {1: JOUEURS['1'] if DJOKOVIC_EN_HAUT else JOUEURS['2'],   # côté 1 = en haut (fond de l'image)
-       0: JOUEURS['2'] if DJOKOVIC_EN_HAUT else JOUEURS['1']}   # côté 0 = en bas (près de la caméra)
+NOM = {1: JOUEURS['1'] if J1_EN_HAUT else JOUEURS['2'],   # côté 1 = en haut (fond de l'image)
+       0: JOUEURS['2'] if J1_EN_HAUT else JOUEURS['1']}   # côté 0 = en bas (près de la caméra)
 
 
 # ------------------------------------------------------------------ fonctions copiées du script 07 (identiques)
@@ -265,7 +265,7 @@ with open(RESULTATS / '12_frappes_auto.csv', 'w', newline='', encoding='utf-8-si
     w.writeheader(); w.writerows(lignes)
 print(f"{len(lignes)} frappes trouvées sans le MCP sur {len(nums)} point(s) -> resultats/12_frappes_auto.csv")
 if nums != [18]:
-    print(f"  attention : DJOKOVIC_EN_HAUT est réglé pour le point 18 ; les noms des autres points peuvent être faux")
+    print(f"  attention : J1_EN_HAUT_SANS_MCP (commun.py) est réglé pour le point 18 ; les noms des autres points peuvent être faux")
 
 
 # ------------------------------------------------------------------ 2) comparaison avec le script 07

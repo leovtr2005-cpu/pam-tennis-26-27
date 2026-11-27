@@ -51,6 +51,8 @@ MATCHS = {
             156: "décalage des étiquettes détecté par désaccord IA/MCP (6/13), confirmé par inversions coup droit/revers",
         },
         # script 09b : frappes retirées SEULES après contrôle à l'oeil (le reste du point est gardé), avec la raison
+        # script 12 (sans MCP) : joueur 1 en HAUT de l'image ? réglé à la main sur le point 18 (Djokovic en haut)
+        J1_EN_HAUT_SANS_MCP=True,
         # script 09c : points dont l'impact est mesuré à la main, image par image (impact_reel.csv)
         POINTS_A_MESURER=[18, 185],
         FRAPPES_ECARTEES={
