@@ -7,7 +7,7 @@ Deux vérifications :
      les juges et les ramasseurs assis ; un joueur n'y est presque jamais). On attend ~0 % pour le joueur du FOND.
      Pour le joueur du bas, une valeur non nulle est normale (joueur parti chercher une balle large, ex. point 97) :
      le 06 ne refuse le bord du court que pour le joueur du fond ;
-     Si les anciens squelettes ont été mis de côté dans resultats/06_squelettes_avant_b/, le tableau montre
+     Si les anciens squelettes ont été mis de côté dans resultats/<match>/06_squelettes_avant_b/, le tableau montre
      aussi la valeur AVANT la correction du 06 ;
   2. une planche à regarder de ses yeux : pour chaque point (16 au plus), une image au milieu de son plus long
      passage, avec le cadre des deux joueurs suivis (vert = joueur du bas, orange = joueur du haut).
@@ -26,7 +26,7 @@ points qui ont encore des images « au bord du court » (les plus touchés d'abo
      code de sortie 1 (ARRÊT) si un point gardé (« oui » ou « oui sauf N frappes ») a un coup placé avant le
      précédent, ou moins de 0,3 s après un service (le point entier serait décalé, ex. ancien point 4).
 
-Résultat : tableau à l'écran + resultats/controle_suivi_06.jpg
+Résultat : tableau à l'écran + resultats/<match>/controle_suivi_06.jpg
 """
 import csv
 import json
@@ -153,4 +153,4 @@ for n in a_montrer:
 cases += [np.zeros_like(cases[0])] * (-len(cases) % 4)
 planche = np.vstack([np.hstack(cases[i:i + 4]) for i in range(0, len(cases), 4)])
 cv2.imwrite(str(RESULTATS / 'controle_suivi_06.jpg'), planche, [cv2.IMWRITE_JPEG_QUALITY, 88])
-print(f'planche ({len(a_montrer)} points) -> resultats/controle_suivi_06.jpg')
+print(f'planche ({len(a_montrer)} points) -> {RESULTATS / "controle_suivi_06.jpg"}')

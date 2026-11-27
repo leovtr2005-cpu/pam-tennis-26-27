@@ -11,9 +11,11 @@ Le sujet est dans `CDC-Sujet Pam-IA pour le tennis26-27.pdf`.
 
 ## Le pipeline
 Les scripts se lancent dans l'ordre, depuis `scripts_analyse_match/`. Chacun lit les résultats des précédents
-et écrit les siens dans `scripts_analyse_match/resultats/`.
+et écrit les siens dans `scripts_analyse_match/resultats/<match>/` : un dossier par match (pour ce match :
+`resultats/ao2025_qf_djokovic_alcaraz/`). Le match est réglé dans `commun.py` (`MATCHS`) et choisi par la variable
+d'environnement `PAM_MATCH` (par défaut : ce match).
 
-| Script | Rôle | Entrée | Sortie (dans `resultats/`) |
+| Script | Rôle | Entrée | Sortie (dans `resultats/<match>/`) |
 |---|---|---|---|
 | `00_verifier_installation.py` | Vérifier que Python, les bibliothèques, ffmpeg et Tesseract sont installés | – | message à l'écran |
 | `01_telecharger_video.py` | Télécharger la vidéo YouTube (inutile si la vidéo est déjà placée, voir plus bas) | lien YouTube | `../2_Video_match/match_000.mp4` |
@@ -64,7 +66,7 @@ Ces commandes sont écrites pour un Mac avec Homebrew. Le LISEZMOI est écrit po
    ```
    et ainsi de suite jusqu'au 09b.
 6. **Traiter le match entier.**
-   - Remettez `POINTS = None` dans `commun.py` et videz `resultats/`.
+   - Remettez `POINTS = None` dans `commun.py` et videz `resultats/<match>/`.
    - Le 06 dure plusieurs heures. Branchez le Mac sur un chargeur puissant et empêchez la mise en veille :
      ```
      caffeinate -is python3 -u 06_squelettes.py
@@ -78,7 +80,7 @@ Ces commandes sont écrites pour un Mac avec Homebrew. Le LISEZMOI est écrit po
 | Contrôle visuel des étiquettes (30 frappes tirées au hasard, graine 2026) | **30/30** joueurs justes, **30/30** types de coup justes (une de ces frappes, 156_10, n'est plus dans le dataset : son point a été écarté) |
 | Classification du type de coup (4 classes, fenêtre de 26 images) | **91,8 %** d'exactitude (base naïve (toujours Coup droit) : 33,8 %), **84,2 %** en exactitude équilibrée (balanced accuracy) (base naïve : 25,0 %) |
 
-Les détails de la classification sont dans `scripts_analyse_match/resultats/11_classification/rapport.txt`.
+Les détails de la classification sont dans `scripts_analyse_match/resultats/ao2025_qf_djokovic_alcaraz/11_classification/rapport.txt`.
 
 ## Ce qui n'est pas dans ce dépôt
 Ces fichiers sont trop lourds pour git et sont exclus par `.gitignore` :
@@ -86,7 +88,7 @@ Ces fichiers sont trop lourds pour git et sont exclus par `.gitignore` :
 | Élément | Taille | Où le trouver |
 |---|---|---|
 | La vidéo du match (`2_Video_match/`) | ≈ 3,3 Go | Sur YouTube : https://www.youtube.com/watch?v=ATI9B7ZLof8 (lien aussi dans `Match Alcaraz-Djokovic.url`). On peut la télécharger avec `yt-dlp`, ou avec le script 01. |
-| Le dataset et tous les résultats (`resultats/`), dont `09b_dataset_complet/` | ≈ 1,3 Go pour le dataset | À regénérer en lançant le pipeline, ou à demander à l'équipe. Seuls quelques résultats sont suivis dans git : `impact_reel.csv`, le contrôle des étiquettes et les résultats du 11. |
+| Le dataset et tous les résultats (`resultats/<match>/`), dont `09b_dataset_complet/` | ≈ 1,3 Go pour le dataset | À regénérer en lançant le pipeline, ou à demander à l'équipe. Seuls quelques résultats sont suivis dans git : `impact_reel.csv`, le contrôle des étiquettes et les résultats du 11. |
 | Les poids YOLO (`yolo11n.pt`, `yolo11s-pose.pt`) | ≈ 25 Mo (5 + 19 Mo) | Téléchargés **automatiquement** par la bibliothèque `ultralytics` au premier lancement du 06. |
 | L'environnement Python (`.venv/`) | ≈ 1,3 Go | À recréer avec l'étape 2 ci-dessus. |
 

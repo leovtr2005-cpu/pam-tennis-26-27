@@ -46,8 +46,8 @@ MCP_ID, MCP_CSV, URL_YOUTUBE = REGLAGE['MCP_ID'], REGLAGE['MCP_CSV'], REGLAGE['U
 JOUEURS, MAINS, REVERS = REGLAGE['JOUEURS'], REGLAGE['MAINS'], REGLAGE['REVERS']
 FPS = REGLAGE.get('FPS', 25.0)
 DOSSIER_VIDEO = Path(os.environ.get('PAM_VIDEO', REGLAGE['DOSSIER_VIDEO']))
-RESULTATS = ICI / 'resultats'                          # tout ce que les scripts produisent (par match : étape 1b)
-RESULTATS.mkdir(exist_ok=True)
+RESULTATS = ICI / 'resultats' / MATCH                  # tout ce que les scripts produisent, un dossier PAR MATCH
+RESULTATS.mkdir(parents=True, exist_ok=True)
 
 # ------------------------------------------------------------------ ce qu'on traite
 # TOUT LE MATCH (par défaut) :  MORCEAUX = None  et  POINTS = None

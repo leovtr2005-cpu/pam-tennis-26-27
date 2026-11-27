@@ -2,7 +2,8 @@ ANALYSE D'UN MATCH COMPLET, PAS A PAS (VS CODE)
 De la video YouTube de 3 h 45 au dataset de frappes, aux videos avec squelettes, et a une video resumee
 qui ne garde que les moments des frappes.
 
-Chaque script fait UNE etape, lit les resultats du precedent et ecrit les siens dans le dossier "resultats".
+Chaque script fait UNE etape, lit les resultats du precedent et ecrit les siens dans le dossier "resultats/<match>"
+(un dossier par match ; le match est choisi dans commun.py, ou par la variable PAM_MATCH).
 On les lance dans l'ordre. Les reglages sont en haut de commun.py.
 
   commun.py                         reglages + lecture de la video (utilise par tous les scripts, a lire en 1er)
@@ -32,7 +33,7 @@ DUREES INDICATIVES (PC sans carte graphique)
 TESTER SUR UN POINT, PUIS LANCER LE MATCH ENTIER (dans commun.py)
   Test :         MORCEAUX = [1]     POINTS = [18]      (match_001.mp4 contient le point 18)
   Match entier : MORCEAUX = None    POINTS = None
-  Apres le test, vider le dossier "resultats" avant de lancer le match entier.
+  Apres le test, vider le dossier "resultats/<match>" avant de lancer le match entier.
 
 D'OU VIENNENT LES STATS (TENNIS ABSTRACT) ? IL N'Y A RIEN A ENVOYER.
   Le script 02 les telecharge tout seul : le Match Charting Project (le projet de Jeff Sackmann, createur
@@ -64,7 +65,7 @@ LANCEMENT (terminal de VS Code, depuis ce dossier) - ou bouton "Run" en haut a d
      python 09_dataset.py
      python 10_video_resumee.py
 
-A REGARDER APRES CHAQUE ETAPE (dossier resultats)
+A REGARDER APRES CHAQUE ETAPE (dossier resultats/<match>)
   02 : le terminal affiche les coups d'un point decodes
   03 : 03_ressemblance.png (vert = passages de jeu)
   04 : le terminal liste les points retrouves ; en test : 04_videos_brutes\point_018.mp4

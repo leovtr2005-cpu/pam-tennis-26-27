@@ -2,19 +2,21 @@
 # CHAÎNE DU MATCH COMPLET : attend la fin du 06, contrôle le suivi des joueurs (barrière), puis
 # 07 -> (barrière ordre des coups) -> 09b -> 11 -> 09b -> 11 -> 09c.
 # Lancement (depuis scripts_analyse_match) : caffeinate -is zsh controles/chaine_match_complet.sh &
-# Journal : resultats/log_chaine_match_complet.txt
+# Autre match : PAM_MATCH=<match> caffeinate -is zsh controles/chaine_match_complet.sh &
+# Journal : resultats/<match>/log_chaine_match_complet.txt
 #   ARRÊT si : un joueur du fond est « au bord du court » > 5 % du temps, ou un point n'a pas de squelettes
 #   (voir controles/controle_suivi.py --barriere) ; squelette trouvé < 70 % : simple avertissement dans le journal.
 
 cd "$(dirname "$0")/.."                                    # dossier scripts_analyse_match
 source .venv/bin/activate
 export PATH=/opt/homebrew/bin:$PATH                        # ffmpeg
-LOG=resultats/log_chaine_match_complet.txt
+R=$(python3 -c "from commun import RESULTATS; print(RESULTATS)")   # resultats/<match> (match choisi par PAM_MATCH)
+LOG=$R/log_chaine_match_complet.txt
 echo "=== chaîne lancée $(date) : attente de la fin du 06" >> $LOG
 
 # 1) attendre la fin du 06 (motif « 06_squelettes.py » : il trouve le processus Python, caffeinate et le shell)
 while pgrep -f "06_squelettes.py" > /dev/null; do sleep 60; done
-echo "=== fin du 06 $(date) : $(ls resultats/06_squelettes/point_*.npz | wc -l | tr -d ' ') points avec squelettes" >> $LOG
+echo "=== fin du 06 $(date) : $(ls $R/06_squelettes/point_*.npz | wc -l | tr -d ' ') points avec squelettes" >> $LOG
 
 # 2) barrière : contrôle du suivi des joueurs
 python3 controles/controle_suivi.py --barriere >> $LOG 2>&1 \
