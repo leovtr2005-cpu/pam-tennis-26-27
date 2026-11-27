@@ -25,6 +25,7 @@ MCP_HOMMES_2020 = ('https://raw.githubusercontent.com/JeffSackmann/tennis_MatchC
                    'master/charting-m-points-2020s.csv')
 MATCHS = {
     'ao2025_qf_djokovic_alcaraz': dict(
+        TITRE="Djokovic–Alcaraz, Open d'Australie 2025 (quart de finale)",   # titre du LISEZMOI du dataset (09b)
         MCP_ID='20250121-M-Australian_Open-QF-Novak_Djokovic-Carlos_Alcaraz',
         MCP_CSV=MCP_HOMMES_2020,                         # fichier MCP : hommes (m) / femmes (w), par décennie
         URL_YOUTUBE='https://youtu.be/ATI9B7ZLof8',
@@ -48,6 +49,11 @@ MATCHS = {
             67: "passage commencé après le service (attribué par position) ; coup 3 placé sur l'arbitre de chaise",
             79: "décalage des étiquettes détecté par désaccord IA/MCP (8/14), confirmé par inversions coup droit/revers",
             156: "décalage des étiquettes détecté par désaccord IA/MCP (6/13), confirmé par inversions coup droit/revers",
+        },
+        # script 09b : frappes retirées SEULES après contrôle à l'oeil (le reste du point est gardé), avec la raison
+        FRAPPES_ECARTEES={
+            'frappe_113_01': "1re balle (faute) : à l'impact, Djokovic se prépare mais ne frappe pas",
+            'frappe_146_08': "impact placé entre deux gestes : le coup droit est plus loin dans le clip",
         },
     ),
 }

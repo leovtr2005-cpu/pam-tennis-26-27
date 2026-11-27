@@ -48,10 +48,9 @@ from openpyxl.utils import get_column_letter
 from scipy.ndimage import gaussian_filter1d, median_filter
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
-from commun import JOUEURS, MAINS, POINTS, RESULTATS, REVERS, Video, numero_image, vers_metres
+from commun import FPS, JOUEURS, MAINS, POINTS, REGLAGE, RESULTATS, REVERS, Video, numero_image, vers_metres
 
 GARDER_DOUTEUX = False
-FPS = 25.0
 AVANT, APRES = 15, 10            # fenêtre courte : 26 images, impact à l'indice 15
 LONG = 30                        # fenêtre longue : 61 images, impact à l'indice 30
 ZOOM = 256                       # côté des images zoomées, en pixels
@@ -72,8 +71,7 @@ H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_me
 toutes = list(csv.DictReader(open(RESULTATS / '07_frappes.csv', encoding='utf-8-sig'), delimiter=';'))
 toutes = [f for f in toutes if POINTS is None or int(f['point']) in POINTS]
 # frappes écartées SEULES après contrôle à l'oeil (le reste de leur point est gardé), avec la raison
-FRAPPES_ECARTEES = {'frappe_113_01': "1re balle (faute) : à l'impact, Djokovic se prépare mais ne frappe pas",
-                    'frappe_146_08': "impact placé entre deux gestes : le coup droit est plus loin dans le clip"}
+FRAPPES_ECARTEES = REGLAGE['FRAPPES_ECARTEES']        # propres à chaque match : réglage du match (commun.py)
 frappes = toutes if GARDER_DOUTEUX else [f for f in toutes if f['point_fiable'].startswith('oui')]   # oui, oui sauf N
 frappes = [f for f in frappes if f"frappe_{int(f['point']):03d}_{int(f['rang']):02d}" not in FRAPPES_ECARTEES]
 
@@ -721,7 +719,7 @@ with open(sortie / 'points.csv', 'w', newline='', encoding='utf-8-sig') as fh:
                      'point_fiable': placees[0]['point_fiable'], 'debut_s': pas[0]['debut'], 'fin_s': pas[-1]['fin'],
                      'debut_video': hms(pas[0]['debut']), 'code_1re': pt['code_1re'], 'code_2e': pt['code_2e']})
 
-LISEZMOI = f"""# Dataset de frappes – Djokovic–Alcaraz, Open d'Australie 2025 (quart de finale)
+LISEZMOI = f"""# Dataset de frappes – {REGLAGE['TITRE']}
 
 Produit par `scripts_analyse_match/09b_dataset_complet.py` (projet PAM « IA pour le tennis », ECAM).
 Une frappe = une ligne, repérée par l'identifiant **`frappe_PPP_CC`**
