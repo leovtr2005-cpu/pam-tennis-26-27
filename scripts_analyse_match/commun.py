@@ -38,6 +38,17 @@ MATCHS = {
                      LIGNES_Y=[36, 80],                  # haut de la ligne du joueur 1 et du joueur 2 dans la zone
                      CHIFFRES_X=(375, 655),              # bande où sont les chiffres
                      SERVEUR_X=(315, 372)),              # zone du petit trait jaune qui indique le serveur
+        # script 07 : si aucun point ne vote, joueur 1 en bas de l'image au début du match ? (mesuré sur le point 18)
+        J1_EN_BAS_PAR_DEFAUT=True,
+        # script 07 : points écartés après contrôle à l'oeil (point_fiable = « non » quoi qu'il arrive), avec la raison
+        POINTS_ECARTES={
+            218: "2e balle ambiguë (10479,50 s ou 10484,26 s)",
+            240: "37 coups : étiquettes décalées à partir du coup 13 (désaccord IA/MCP 15/25), début non garanti",
+            24: "passage commencé après le service (attribué par position) : à l'image 16 du service, Djokovic attend",
+            67: "passage commencé après le service (attribué par position) ; coup 3 placé sur l'arbitre de chaise",
+            79: "décalage des étiquettes détecté par désaccord IA/MCP (8/14), confirmé par inversions coup droit/revers",
+            156: "décalage des étiquettes détecté par désaccord IA/MCP (6/13), confirmé par inversions coup droit/revers",
+        },
     ),
 }
 MATCH_PAR_DEFAUT = 'ao2025_qf_djokovic_alcaraz'

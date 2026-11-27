@@ -43,12 +43,12 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter, uniform_filter1d
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
-from commun import JOUEURS, RESULTATS, Video, points_a_traiter, vers_metres
+from commun import FPS, JOUEURS, REGLAGE, RESULTATS, Video, points_a_traiter, vers_metres
 
 SR = 16000                     # fréquence du son extrait (16 000 échantillons par seconde)
-FPS = 25.0
 SEUIL_FIABLE = 0.9
-J1_EN_BAS_PAR_DEFAUT = True    # si aucun point ne vote : joueur 1 (Djokovic) en bas au début du match (mesuré sur le point 18)
+# si aucun point ne vote : le joueur 1 est-il en bas au début du match ? (réglage du match, commun.py)
+J1_EN_BAS_PAR_DEFAUT = REGLAGE['J1_EN_BAS_PAR_DEFAUT']
 SR_FIN = 32000                 # fréquence du son pour le détecteur fin (étape 4b)
 AVANT_SON, APRES_SON = 8, 5    # fenêtre où l'on cherche le pop de raquette autour du pic du poignet (images)
 RETARD_SON = 1                 # retard du son sur l'image dans la vidéo (images), mesuré sur le point 18
@@ -56,15 +56,9 @@ ECART_MIN, ECART_MAX = 0.6, 2.0   # écart plausible entre deux frappes consécu
 ECART_MIN_RETOUR = 0.3         # sauf service -> retour : sur un service rapide, le retour arrive dès ~0,4 s
 BONUS_BRAS_LEVE = 6.0          # bonus du signal d'un SERVICE là où le poignet droit du serveur est au plus haut (3b)
 PART_SURES_MIN = 0.6           # point non fiable gardé EN PARTIE si au moins 60 % de ses frappes sont sûres (étape 5)
-# points écartés après contrôle à l'oeil (point_fiable = « non » quoi qu'il arrive), avec la raison
-POINTS_ECARTES = {
-    218: "2e balle ambiguë (10479,50 s ou 10484,26 s)",
-    240: "37 coups : étiquettes décalées à partir du coup 13 (désaccord IA/MCP 15/25), début non garanti",
-    24: "passage commencé après le service (attribué par position) : à l'image 16 du service, Djokovic attend",
-    67: "passage commencé après le service (attribué par position) ; coup 3 placé sur l'arbitre de chaise",
-    79: "décalage des étiquettes détecté par désaccord IA/MCP (8/14), confirmé par inversions coup droit/revers",
-    156: "décalage des étiquettes détecté par désaccord IA/MCP (6/13), confirmé par inversions coup droit/revers",
-}
+# points écartés après contrôle à l'oeil (point_fiable = « non » quoi qu'il arrive), avec la raison :
+# propres à chaque match, donc dans le réglage du match (commun.py)
+POINTS_ECARTES = REGLAGE['POINTS_ECARTES']
 video = Video()
 points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
