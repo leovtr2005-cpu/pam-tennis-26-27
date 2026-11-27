@@ -51,14 +51,39 @@ MATCHS = {
             156: "décalage des étiquettes détecté par désaccord IA/MCP (6/13), confirmé par inversions coup droit/revers",
         },
         # script 09b : frappes retirées SEULES après contrôle à l'oeil (le reste du point est gardé), avec la raison
-        # script 12 (sans MCP) : joueur 1 en HAUT de l'image ? réglé à la main sur le point 18 (Djokovic en haut)
-        J1_EN_HAUT_SANS_MCP=True,
-        # script 09c : points dont l'impact est mesuré à la main, image par image (impact_reel.csv)
-        POINTS_A_MESURER=[18, 185],
         FRAPPES_ECARTEES={
             'frappe_113_01': "1re balle (faute) : à l'impact, Djokovic se prépare mais ne frappe pas",
             'frappe_146_08': "impact placé entre deux gestes : le coup droit est plus loin dans le clip",
         },
+        # script 09c : points dont l'impact est mesuré à la main, image par image (impact_reel.csv)
+        POINTS_A_MESURER=[18, 185],
+        # script 12 (sans MCP) : joueur 1 en HAUT de l'image ? réglé à la main sur le point 18 (Djokovic en haut)
+        J1_EN_HAUT_SANS_MCP=True,
+        # organisation des résultats : False = tout dans resultats/<match>/ (ce match, inchangé) ;
+        # True = resultats/<match>/commun/ (03, 05, 06) + avec_mcp/ + sans_mcp/ + comparaison/ (voir PAM_MODE)
+        SOUS_DOSSIERS=False,
+    ),
+    'ao2025_f_sinner_zverev': dict(
+        TITRE="Sinner–Zverev, Open d'Australie 2025 (finale)",
+        MCP_ID='20250126-M-Australian_Open-F-Jannik_Sinner-Alexander_Zverev',   # 190 points notés
+        MCP_CSV=MCP_HOMMES_2020,
+        URL_YOUTUBE='https://youtu.be/9_3APf0X_-8',      # « Full Match », chaîne Australian Open, 2:36:52
+        JOUEURS={'1': 'Sinner', '2': 'Zverev'},          # numérotation du MCP (Player 1 / Player 2)
+        MAINS={'Sinner': 'droitier', 'Zverev': 'droitier'},
+        REVERS={'Sinner': 'deux mains', 'Zverev': 'deux mains'},
+        # YouTube : 29,97 i/s = diffusion à 25 i/s convertie (1 image sur 6 en double) ; reconvertie en 25 i/s par
+        # ffmpeg -vf "decimate=cycle=6,fps=25" (le doublon de chaque groupe de 6 images est retiré)
+        DOSSIER_VIDEO=PAM / '2_Video_match' / 'ao2025_f_sinner_zverev',
+        FPS=25.0,
+        # même réalisation que le match 1 (Open d'Australie 2025, Rod Laver Arena) : bandeau supposé au même endroit,
+        # À VÉRIFIER sur une image du nouveau match avant de lancer le 04
+        BANDEAU=dict(ZONE=(40, 900, 760, 120), LIGNES_Y=[36, 80], CHIFFRES_X=(375, 655), SERVEUR_X=(315, 372)),
+        J1_EN_BAS_PAR_DEFAUT=True,                       # À VÉRIFIER (ne sert que si aucun point ne vote)
+        POINTS_ECARTES={},
+        FRAPPES_ECARTEES={},
+        POINTS_A_MESURER=[],
+        J1_EN_HAUT_SANS_MCP=None,                        # À RÉGLER à la main en regardant un point (script 12)
+        SOUS_DOSSIERS=True,
     ),
 }
 MATCH_PAR_DEFAUT = 'ao2025_qf_djokovic_alcaraz'
@@ -73,7 +98,27 @@ JOUEURS, MAINS, REVERS = REGLAGE['JOUEURS'], REGLAGE['MAINS'], REGLAGE['REVERS']
 FPS = REGLAGE.get('FPS', 25.0)
 BANDEAU = REGLAGE['BANDEAU']
 DOSSIER_VIDEO = Path(os.environ.get('PAM_VIDEO', REGLAGE['DOSSIER_VIDEO']))
-RESULTATS = ICI / 'resultats' / MATCH                  # tout ce que les scripts produisent, un dossier PAR MATCH
+
+# ------------------------------------------------------------------ où écrire les résultats
+# Un dossier PAR MATCH : resultats/<match>/. Pour un match à SOUS_DOSSIERS :
+#   resultats/<match>/commun/      ce qui ne dépend pas du MCP, calculé UNE fois : 03, 05, 06 (RESULTATS_COMMUN)
+#   resultats/<match>/<PAM_MODE>/  le reste (RESULTATS), selon la variable d'environnement PAM_MODE :
+#       avec_mcp (par défaut) : la chaîne normale 02 -> 09b, le corrigé ;
+#       sans_mcp              : ce qui se fait sans le MCP (12, 13) ;
+#       comparaison           : sans_mcp comparé à avec_mcp.
+#   ex. : PAM_MATCH=ao2025_f_sinner_zverev PAM_MODE=sans_mcp python3 12_frappes_sans_mcp.py
+# Sans sous-dossiers (match Djokovic–Alcaraz) : RESULTATS_COMMUN = RESULTATS = resultats/<match>/.
+MODES = ('avec_mcp', 'sans_mcp', 'comparaison')
+BASE_RESULTATS = ICI / 'resultats' / MATCH
+if REGLAGE.get('SOUS_DOSSIERS'):
+    MODE = os.environ.get('PAM_MODE', 'avec_mcp')
+    if MODE not in MODES:
+        raise SystemExit(f"Mode inconnu : PAM_MODE={MODE}. Modes possibles : {', '.join(MODES)}")
+    RESULTATS_COMMUN, RESULTATS = BASE_RESULTATS / 'commun', BASE_RESULTATS / MODE
+else:
+    MODE = None
+    RESULTATS_COMMUN = RESULTATS = BASE_RESULTATS
+RESULTATS_COMMUN.mkdir(parents=True, exist_ok=True)
 RESULTATS.mkdir(parents=True, exist_ok=True)
 
 # ------------------------------------------------------------------ ce qu'on traite
