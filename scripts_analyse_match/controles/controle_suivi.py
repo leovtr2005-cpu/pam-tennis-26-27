@@ -37,11 +37,11 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))       # pour trouver commun.py
-from commun import RESULTATS, Video, points_a_traiter, vers_metres
+from commun import points_a_traiter, RESULTATS, RESULTATS_COMMUN, vers_metres, Video
 
-H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_metres'])
+H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
 passages = json.load(open(RESULTATS / '04_passages_points.json'))
-AVANT = RESULTATS / '06_squelettes_avant_b'
+AVANT = RESULTATS_COMMUN / '06_squelettes_avant_b'
 MAX_PLANCHE = 16
 SEUIL_BORD = 0.05                # --barriere : joueur du fond « au bord du court » plus de 5 % du temps -> ARRÊT
 SEUIL_VUS = 0.70                 # --barriere : squelette trouvé moins de 70 % du temps -> simple avertissement
@@ -83,14 +83,14 @@ def charger(dossier, n):
 # 1) le tableau
 BARRIERE = '--barriere' in sys.argv
 demandes = [int(a) for a in sys.argv[1:] if a != '--barriere']
-tous = sorted(int(f.stem[-3:]) for f in (RESULTATS / '06_squelettes').glob('point_*.npz'))
+tous = sorted(int(f.stem[-3:]) for f in (RESULTATS_COMMUN / '06_squelettes').glob('point_*.npz'))
 points = [n for n in tous if not demandes or n in demandes]
 vus_min = {}
 print('point : % des images « au bord du court », joueur du bas / du haut (avant -> après correction si connu)'
       ' · % d images avec squelette')
 bilan = {}
 for n in points:
-    d = charger(RESULTATS / '06_squelettes', n)
+    d = charger(RESULTATS_COMMUN / '06_squelettes', n)
     apres = [bord_du_court(d['kp'][:, c]) for c in (0, 1)]
     vus = [np.isfinite(d['kp'][:, c, 0, 0]).mean() for c in (0, 1)]
     a = charger(AVANT, n)
@@ -133,7 +133,7 @@ if not a_montrer:
 video = Video()
 cases = []
 for n in a_montrer:
-    d = charger(RESULTATS / '06_squelettes', n)
+    d = charger(RESULTATS_COMMUN / '06_squelettes', n)
     T, KP = d['t'], d['kp']
     p = max([p for p in passages if p['point'] == n], key=lambda p: p['fin'] - p['debut'])
     j = int(np.argmin(np.abs(T - (p['debut'] + p['fin']) / 2)))         # image au milieu du plus long passage

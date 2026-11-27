@@ -27,7 +27,7 @@ import cv2
 import numpy as np
 import pytesseract
 
-from commun import BANDEAU, POINTS, RESULTATS, Video, points_a_traiter
+from commun import BANDEAU, POINTS, points_a_traiter, RESULTATS, RESULTATS_COMMUN, Video
 
 # position du bandeau de score (pixels, image 1920x1080) : propre au diffuseur, réglée par match (commun.py, BANDEAU)
 ZONE = BANDEAU['ZONE']                 # x, y, largeur, hauteur de la zone découpée
@@ -42,7 +42,7 @@ SECONDES_PAR_COUP = 0.8          # en dessous, la vidéo du point est trop court
 # pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
 
 video = Video()
-passages = json.load(open(RESULTATS / '03_passages.json'))
+passages = json.load(open(RESULTATS_COMMUN / '03_passages.json'))
 points = json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))
 
 
@@ -113,7 +113,7 @@ def lire_bandeau(img, modeles):
 
 # 1) images du bandeau : au début de chaque passage + 400 images de la caméra principale pour l'apprentissage
 debuts = {p['passage']: video.image(p['debut'] + 0.6, crop=ZONE) for p in passages}
-T, sim = np.load(RESULTATS / '03_ressemblance.npy')
+T, sim = np.load(RESULTATS_COMMUN / '03_ressemblance.npy')
 idx = np.where(sim > 0.85)[0]
 idx = idx[np.linspace(0, len(idx) - 1, min(400, len(idx))).astype(int)]
 images = [im for im in list(debuts.values()) + [video.image(float(T[k]), crop=ZONE) for k in idx] if im is not None]

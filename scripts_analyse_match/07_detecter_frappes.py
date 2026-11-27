@@ -43,7 +43,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter, uniform_filter1d
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
-from commun import FPS, JOUEURS, REGLAGE, RESULTATS, Video, points_a_traiter, vers_metres
+from commun import FPS, JOUEURS, points_a_traiter, REGLAGE, RESULTATS, RESULTATS_COMMUN, vers_metres, Video
 
 SR = 16000                     # fréquence du son extrait (16 000 échantillons par seconde)
 SEUIL_FIABLE = 0.9
@@ -62,9 +62,9 @@ POINTS_ECARTES = REGLAGE['POINTS_ECARTES']
 video = Video()
 points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
-H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_metres'])
-Ts, Ss = np.load(RESULTATS / '03_ressemblance.npy')          # ressemblance avec la caméra principale (script 03)
-dossier_sq = RESULTATS / '06_squelettes'
+H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
+Ts, Ss = np.load(RESULTATS_COMMUN / '03_ressemblance.npy')          # ressemblance avec la caméra principale (script 03)
+dossier_sq = RESULTATS_COMMUN / '06_squelettes'
 nums = [n for n in points_a_traiter(tous_passages) if (dossier_sq / f'point_{n:03d}.npz').exists()]
 
 

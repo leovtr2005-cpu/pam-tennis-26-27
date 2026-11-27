@@ -19,7 +19,7 @@ import subprocess
 import cv2
 import numpy as np
 
-from commun import RESULTATS, Video
+from commun import RESULTATS, RESULTATS_COMMUN, Video
 
 L, H = 960, 540
 E = L / 1920                                        # les squelettes sont en pixels de l'image 1920x1080
@@ -53,7 +53,7 @@ def texte(img, t, xy, couleur, taille=0.6):
 
 
 def video_point(num, frappes, sortie):
-    d = np.load(RESULTATS / '06_squelettes' / f'point_{num:03d}.npz')
+    d = np.load(RESULTATS_COMMUN / '06_squelettes' / f'point_{num:03d}.npz')
     T, KP = d['t'], d['kp']
     fiable = frappes[0]['point_fiable'] == 'oui'
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{L}x{H}',

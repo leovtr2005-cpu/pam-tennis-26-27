@@ -18,7 +18,7 @@ import subprocess
 import cv2
 import numpy as np
 
-from commun import MORCEAUX, RESULTATS, Video
+from commun import MORCEAUX, RESULTATS, RESULTATS_COMMUN, Video
 
 TW, TH = 64, 36               # taille des vignettes
 SEUIL = 0.75                  # ressemblance minimale pour dire « caméra principale »
@@ -81,8 +81,8 @@ for r in runs:
         fus.append(r)
 passages = [{'passage': n, 'debut': float(T[a]), 'fin': float(T[b - 1] + 0.5)}
             for n, (a, b) in enumerate([r for r in fus if (r[1] - r[0]) / 2 >= DUREE_MIN])]
-json.dump(passages, open(RESULTATS / '03_passages.json', 'w'), indent=1)
-np.save(RESULTATS / '03_ressemblance.npy', np.vstack([T, sim]))
+json.dump(passages, open(RESULTATS_COMMUN / '03_passages.json', 'w'), indent=1)
+np.save(RESULTATS_COMMUN / '03_ressemblance.npy', np.vstack([T, sim]))
 print(f'{len(passages)} passages de jeu, {sum(p["fin"] - p["debut"] for p in passages) / 60:.1f} min au total')
 
 # graphique de contrôle
@@ -96,6 +96,6 @@ try:
     for p in passages:
         plt.axvspan(p['debut'] / 60, p['fin'] / 60, color='g', alpha=0.2)
     plt.xlabel('temps (min)'); plt.ylabel('ressemblance'); plt.legend(); plt.tight_layout()
-    plt.savefig(RESULTATS / '03_ressemblance.png', dpi=100)
+    plt.savefig(RESULTATS_COMMUN / '03_ressemblance.png', dpi=100)
 except ImportError:
     pass

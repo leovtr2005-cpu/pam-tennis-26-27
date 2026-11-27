@@ -48,7 +48,8 @@ from openpyxl.utils import get_column_letter
 from scipy.ndimage import gaussian_filter1d, median_filter
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
-from commun import FPS, JOUEURS, MAINS, POINTS, REGLAGE, RESULTATS, REVERS, Video, numero_image, vers_metres
+from commun import (FPS, JOUEURS, MAINS, numero_image, POINTS, REGLAGE, RESULTATS, RESULTATS_COMMUN, REVERS,
+                    vers_metres, Video)
 
 GARDER_DOUTEUX = False
 AVANT, APRES = 15, 10            # fenêtre courte : 26 images, impact à l'indice 15
@@ -67,7 +68,7 @@ ECART_MIN, ECART_MAX, ECART_MIN_RETOUR, SEUIL_FIABLE = 0.6, 2.0, 0.3, 0.9
 video = Video()
 points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
-H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_metres'])
+H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
 toutes = list(csv.DictReader(open(RESULTATS / '07_frappes.csv', encoding='utf-8-sig'), delimiter=';'))
 toutes = [f for f in toutes if POINTS is None or int(f['point']) in POINTS]
 # frappes écartées SEULES après contrôle à l'oeil (le reste de leur point est gardé), avec la raison
@@ -410,7 +411,7 @@ def encoder(images, chemin, t0=None):
 # ------------------------------------------------------------------ squelettes et sons de chaque point
 def charger_point(num):
     """Squelettes du point rangés par NUMÉRO D'IMAGE de la vidéo, et pops de balle de ses passages."""
-    d = np.load(RESULTATS / '06_squelettes' / f'point_{num:03d}.npz')
+    d = np.load(RESULTATS_COMMUN / '06_squelettes' / f'point_{num:03d}.npz')
     numeros = numero_image(d['t'])                     # surtout pas np.round : voir numero_image dans commun.py
     par_image = {n: i for i, n in enumerate(numeros)}
     vals, nb = np.unique(numeros, return_counts=True)

@@ -53,7 +53,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
-from commun import FPS, JOUEURS, REGLAGE, RESULTATS, Video, points_a_traiter, vers_metres
+from commun import FPS, JOUEURS, points_a_traiter, REGLAGE, RESULTATS, RESULTATS_COMMUN, vers_metres, Video
 
 # ------------------------------------------------------------------ réglages (réglés sur le point 18)
 SR = 16000                 # fréquence du son extrait (16 000 échantillons par seconde)
@@ -72,9 +72,9 @@ J1_EN_HAUT = REGLAGE['J1_EN_HAUT_SANS_MCP']
 
 video = Video()
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
-H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_metres'])
-Ts, Ss = np.load(RESULTATS / '03_ressemblance.npy')          # ressemblance avec la caméra principale (script 03)
-dossier_sq = RESULTATS / '06_squelettes'
+H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
+Ts, Ss = np.load(RESULTATS_COMMUN / '03_ressemblance.npy')          # ressemblance avec la caméra principale (script 03)
+dossier_sq = RESULTATS_COMMUN / '06_squelettes'
 nums = [n for n in points_a_traiter(tous_passages) if (dossier_sq / f'point_{n:03d}.npz').exists()]
 if not nums:
     raise SystemExit('Aucun squelette trouvé dans resultats/06_squelettes : lancer d\'abord le script 06.')

@@ -17,13 +17,13 @@ import subprocess
 
 import numpy as np
 
-from commun import JOUEURS, RESULTATS, Video, vers_metres
+from commun import JOUEURS, RESULTATS, RESULTATS_COMMUN, vers_metres, Video
 
 GARDER_DOUTEUX = False
 
 video = Video()
 points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
-H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_metres'])
+H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
 frappes = list(csv.DictReader(open(RESULTATS / '07_frappes.csv', encoding='utf-8-sig'), delimiter=';'))
 if not GARDER_DOUTEUX:
     frappes = [f for f in frappes if f['point_fiable'] == 'oui']
@@ -42,7 +42,7 @@ lignes, fenetres, squelettes = [], [], {}
 for f in frappes:
     num, rang, c, ti = int(f['point']), int(f['rang']), int(f['cote']), float(f['t_impact_s'])
     if num not in squelettes:
-        d = np.load(RESULTATS / '06_squelettes' / f'point_{num:03d}.npz')
+        d = np.load(RESULTATS_COMMUN / '06_squelettes' / f'point_{num:03d}.npz')
         squelettes[num] = (d['t'], d['kp'])
     T, KP = squelettes[num]
     pt = points[num]

@@ -18,7 +18,7 @@ import json
 import cv2
 import numpy as np
 
-from commun import RESULTATS, Video
+from commun import RESULTATS, RESULTATS_COMMUN, Video
 
 LARG, LONG, COULOIR, SERVICE = 10.97, 23.77, 1.37, 5.485
 
@@ -107,13 +107,13 @@ def calibrer(img):
 
 
 video = Video()
-T, sim = np.load(RESULTATS / '03_ressemblance.npy')
+T, sim = np.load(RESULTATS_COMMUN / '03_ressemblance.npy')
 idx = np.where(sim > 0.9)[0]
 debut = max(T[idx], key=lambda t0: np.sum((T[idx] >= t0) & (T[idx] < t0 + 600)))   # fenêtre de 10 min la plus fournie
 idx = idx[(T[idx] >= debut) & (T[idx] < debut + 600)]
 imgs = [video.image(float(T[k])) for k in idx[np.linspace(0, len(idx) - 1, min(15, len(idx))).astype(int)]]
 vide = np.median(np.stack([im for im in imgs if im is not None]), axis=0).astype(np.uint8)
-cv2.imwrite(str(RESULTATS / '05_court_vide.jpg'), vide)
+cv2.imwrite(str(RESULTATS_COMMUN / '05_court_vide.jpg'), vide)
 
 essais = []
 for im in [vide] + imgs:              # d'abord le court vide ; en secours, chacune des 15 images
@@ -124,10 +124,10 @@ for im in [vide] + imgs:              # d'abord le court vide ; en secours, chac
     except Exception:
         continue
 H, pi, pm, err, im = min(essais, key=lambda e: (-len(e[1]), e[3]))
-json.dump({'H_pixel_vers_metres': H.tolist(), 'erreur_moyenne_cm': err}, open(RESULTATS / '05_homographie.json', 'w'),
+json.dump({'H_pixel_vers_metres': H.tolist(), 'erreur_moyenne_cm': err}, open(RESULTATS_COMMUN / '05_homographie.json', 'w'),
           indent=1)
 vis = im.copy()
 for x, y in pi:
     cv2.circle(vis, (int(x), int(y)), 8, (0, 0, 255), -1)
-cv2.imwrite(str(RESULTATS / '05_controle_calibration.jpg'), cv2.resize(vis, (960, 540)))
+cv2.imwrite(str(RESULTATS_COMMUN / '05_controle_calibration.jpg'), cv2.resize(vis, (960, 540)))
 print(f'court calibré sur {len(pi)} points, erreur moyenne {err:.1f} cm -> resultats/05_controle_calibration.jpg')

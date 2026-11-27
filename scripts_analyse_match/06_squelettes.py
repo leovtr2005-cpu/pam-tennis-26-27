@@ -29,9 +29,9 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
-from commun import RESULTATS, Video, points_a_traiter, vers_metres
+from commun import points_a_traiter, RESULTATS, RESULTATS_COMMUN, vers_metres, Video
 
-H = np.array(json.load(open(RESULTATS / '05_homographie.json'))['H_pixel_vers_metres'])
+H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
 video = Video()
 
@@ -122,7 +122,7 @@ def squelettes_point(passages):
     return np.array(T), np.array(KP), np.array(PAS)
 
 
-dossier = RESULTATS / '06_squelettes'
+dossier = RESULTATS_COMMUN / '06_squelettes'
 dossier.mkdir(exist_ok=True)
 a_faire = [n for n in points_a_traiter(tous_passages) if not (dossier / f'point_{n:03d}.npz').exists()]
 print(f'{len(a_faire)} point(s) à traiter')
