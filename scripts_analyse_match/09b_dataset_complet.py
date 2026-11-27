@@ -396,9 +396,9 @@ def texte(img, t, xy, couleur, taille=1.0):
 
 
 def encoder(images, chemin, t0=None):
-    """Images (BGR) -> fichier mp4 à 25 images/s ; si t0 est donné, on ajoute le son de la vidéo à partir de t0."""
+    """Images (BGR) -> fichier mp4 à FPS images/s (la cadence du match) ; si t0 est donné, on ajoute le son de la vidéo à partir de t0."""
     h, w = images[0].shape[:2]
-    cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', '25', '-i', '-']
+    cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', f'{FPS:g}', '-i', '-']
     if t0 is not None:
         k, tl = video.localiser(t0)
         cmd += ['-ss', f'{max(0, tl):.3f}', '-t', f'{len(images) / FPS:.3f}', '-i', video.fichiers[k],
