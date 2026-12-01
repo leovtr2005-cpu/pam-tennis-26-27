@@ -30,13 +30,16 @@ d'environnement `PAM_MATCH` (par défaut : ce match).
 | `09b_dataset_complet.py` | **Le dataset complet** : annotations, détails techniques, squelettes, 6 médias par frappe, dictionnaire des données | vidéo, 02, 04, 05, 06, 07 | `09b_dataset_complet/` |
 | `09c_planches_impact.py` | Planches d'images pour mesurer à la main l'erreur sur l'instant d'impact | 09b, 07 | `planches_impact/` (dont `impact_reel.csv`) |
 | `10_video_resumee.py` | Le match réduit aux seuls moments des frappes | vidéo, 07, 08 | `10_match_resume.mp4`, `10_match_squelettes.mp4` |
-| `11_classification.py` | Reconnaître le type de coup à partir du squelette (forêt aléatoire, validation par point) | 09b | `11_classification/` (rapport, matrice de confusion, prédictions) |
-| `12_frappes_sans_mcp.py` | Trouver les frappes **sans** le MCP, puis comparer au 07 (essai, réglé sur le point 18) | 06, 07, vidéo (son) | `12_frappes_auto.csv` |
+| `11_classification.py` | Reconnaître le type de coup à partir du squelette (forêt aléatoire, validation par point) ; sauvegarder le modèle final | 09b | `11_classification/` (rapport, matrice de confusion, prédictions, `modele_coups.joblib` + `.json`) |
+| `12_frappes_sans_mcp.py` | Mode **sans MCP** : trouver les frappes passage par passage (côté du frappeur, service), seuils réglés sur le point 18 puis figés | 03, 05, 06, vidéo (son) | `sans_mcp/12_frappes_auto.csv`, `12_bilan.json` |
+| `13_appliquer_modele.py` | Mode sans MCP : donner un type de coup à chaque frappe du 12, avec le modèle du 11 (sans réapprendre) | 06, 12, modèle du 11 | `sans_mcp/13_coups_auto.csv` |
+| `14_comparer_sans_mcp.py` | Mesurer le mode sans MCP : comparaison au MCP (et au dataset s'il existe) | 02, 04, 13 (+ 07, 09b) | `sans_mcp/14_comparaison.txt` |
 | `controles/controle_suivi.py` | Vérifier que le 06 suit bien les joueurs, et pas l'arbitre de chaise | 04, 05, 06 | tableau à l'écran, `controle_suivi_06.jpg` |
 | `controles/chaine_match_complet.sh` | Enchaîner, sur tout le match : fin du 06 → contrôle du suivi (barrière) → 07 → 09b → 09c | – | `log_chaine_match_complet.txt` |
 
 `commun.py` regroupe les réglages partagés par tous les scripts : points à traiter, main de chaque joueur,
-lecture de la vidéo, etc.
+lecture de la vidéo, etc. `modele_coups.py` regroupe ce que le 11 et le 13 doivent faire à l'identique
+(fenêtre de 26 images, normalisation des squelettes, sauvegarde du modèle).
 
 ## Installer et lancer (macOS)
 Ces commandes sont écrites pour un Mac avec Homebrew. Le LISEZMOI est écrit pour Windows (winget).

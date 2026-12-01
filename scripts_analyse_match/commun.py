@@ -7,6 +7,7 @@ Tous les scripts importent ce fichier. On y règle :
   - les morceaux de vidéo et les points à traiter : TOUT LE MATCH par défaut, ou un seul point pour tester.
 """
 import glob
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -160,6 +161,33 @@ def squelettes_du_point(num, passages):
 
 # ------------------------------------------------------------------ ce qu'on traite
 # TOUT LE MATCH (par défaut) :  MORCEAUX = None  et  POINTS = None
+
+def squelettes_des_passages():
+    """Pour le mode SANS MCP (scripts 12, 13) : (passage du 03, t, kp) pour CHAQUE passage du 03 qui a des
+    squelettes, dans l'ordre du match. Rangement par passage : tous les passages du 03. Rangement par point (match
+    Djokovic–Alcaraz) : seuls les passages dont le 06 a calculé les squelettes, c'est-à-dire ceux que le 04 a reliés
+    à un point (le 06 de ce match a été lancé point par point)."""
+    passages = json.load(open(RESULTATS_COMMUN / '03_passages.json'))
+    if PAR_PASSAGE:
+        for p in passages:
+            if fichier_squelettes(passage=p['passage']).exists():
+                d = np.load(fichier_squelettes(passage=p['passage']))
+                yield p, d['t'], d['kp']
+        return
+    par_passage = {}
+    for f in sorted(DOSSIER_SQUELETTES.glob('point_*.npz')):
+        d = np.load(f)
+        for n in np.unique(d['passage']):
+            m = d['passage'] == n
+            par_passage[int(n)] = (d['t'][m], d['kp'][m])
+    for p in passages:
+        if p['passage'] in par_passage:
+            yield (p, *par_passage[p['passage']])
+
+
+# mode SANS MCP (scripts 12, 13, 14) : un sous-dossier sans_mcp/ pour tous les matchs (resultats/<match>/sans_mcp/)
+RESULTATS_SANS_MCP = BASE_RESULTATS / 'sans_mcp'
+
 # TEST RAPIDE sur le point 18 : MORCEAUX = [0]   et  POINTS = [18]   (vidéo en un seul fichier : match_000.mp4)
 MORCEAUX = [0]             # morceaux de vidéo analysés par les scripts 03 et 04 (None = tous)
 POINTS = None              # points traités par les scripts 06 à 10 (None = tous ceux retrouvés dans la vidéo)

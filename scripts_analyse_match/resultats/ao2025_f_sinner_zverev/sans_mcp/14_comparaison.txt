@@ -1,0 +1,11 @@
+ÉTAPE 14 – mode SANS MCP comparé au MCP : ao2025_f_sinner_zverev
+Référence : les 138 points du MCP retrouvés dans la vidéo (04). Joueur 1 (Sinner) en bas au début du match : True (vote de 107 points, accord 70%).
+Script 12 : 1205 frappes sur 170 passages ; 67 frappes dans des passages hors de ces points (non comptées).
+Filtre « endroit possible du court » : 3300 images sur 98320 de la caméra principale (3.4%) ; 68 pics de frappe rejetés.
+
+--- tous : 138 points, 906 coups au MCP, 1138 coups trouvés
+  points au bon nombre de coups                           : 19/138 (13.8%)
+  ... et le bon joueur à chaque coup                      : 8/138 (5.8%)
+  ... et le bon type à chaque coup (de bout en bout)      : 5/138 (3.6%)   [points sans coup « Autre » : 5/124 (4.0%)]
+  coups des points au bon nombre : bon joueur 64/112 (57.1%), bon type 82/112 (73.2%)
+

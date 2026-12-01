@@ -23,10 +23,11 @@ Un seul découpage peut s'écarter de plusieurs points (surtout pour les slices)
 moyenne ± écart-type sur 10 graines, calculée par controles/stabilite_11.py avec les fonctions de ce script.
 
 Résultat : resultats/11_classification/ : rapport.txt, matrice_confusion.png (essai principal : B, 4 classes),
-           predictions.csv (une ligne par frappe : vraie classe, classe prédite, point, a_verifier)
+           predictions.csv (une ligne par frappe : vraie classe, classe prédite, point, a_verifier),
+           modele_coups.joblib + modele_coups.json : le modèle FINAL (version B, 4 classes, appris sur toutes les
+           frappes gardées), appliqué sans MCP par le script 13. La normalisation est dans modele_coups.py.
 """
 import csv
-import warnings
 
 import numpy as np
 from sklearn.dummy import DummyClassifier
@@ -34,14 +35,13 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import balanced_accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import StratifiedGroupKFold
 
-from commun import JOUEURS, MAINS, RESULTATS
+from commun import JOUEURS, MAINS, MATCH, RESULTATS
+import modele_coups                       # normalisation et sauvegarde du modèle (communes avec le script 13)
+from modele_coups import IMPACT, miroir, NOMS, normaliser
 
 GRAINE = 0
 CLASSES_4 = ['Service', 'Coup droit', 'Revers', 'Slice']
 CLASSES_5 = CLASSES_4 + ['Autre']
-IMPACT = 15                               # indice de l'image de l'impact dans la fenêtre de 26 images
-NOMS = ['nez', 'oeil G', 'oeil D', 'oreille G', 'oreille D', 'épaule G', 'épaule D', 'coude G', 'coude D',
-        'poignet G', 'poignet D', 'hanche G', 'hanche D', 'genou G', 'genou D', 'cheville G', 'cheville D']
 
 DATASET = RESULTATS / '09b_dataset_complet'
 sortie = RESULTATS / '11_classification'
@@ -62,39 +62,9 @@ assert list(kp['ids']) == [a['id'] for a in ann], 'keypoints.npz et annotations.
 K = kp['keypoints']                                     # (frappes, 26 images, 17 articulations, [x, y, confiance])
 
 
-# ------------------------------------------------------------------ 2) normalisation
-def combler(serie):
-    """Bouche les trous (NaN) d'une série dans le temps avec les images voisines ; 0 s'il n'y a rien du tout."""
-    ok = np.isfinite(serie)
-    if not ok.any():
-        return np.zeros_like(serie)
-    return np.interp(np.arange(len(serie)), np.where(ok)[0], serie[ok])
-
-
-def normaliser(k, miroir):
-    """k (26, 17, 3) -> (26, 17, 2) : centré sur les hanches, en tailles de tronc, miroir si demandé."""
-    xy = k[:, :, :2].astype(float).copy()
-    xy[~(k[:, :, 2] >= 0.3)] = np.nan                   # articulations peu sûres ou absentes
-    with np.errstate(all='ignore'), warnings.catch_warnings():
-        warnings.simplefilter('ignore', RuntimeWarning)  # image sans hanches : NaN, comblée juste après
-        hanches = np.nanmean(xy[:, [11, 12]], axis=1)   # (26, 2)
-        epaules = np.nanmean(xy[:, [5, 6]], axis=1)
-        tronc = np.nanmedian(np.linalg.norm(epaules - hanches, axis=1))
-    for c in range(2):
-        hanches[:, c] = combler(hanches[:, c])
-    if not np.isfinite(tronc) or tronc < 5:
-        tronc = 50.0                                     # squelette trop incomplet : échelle par défaut
-    xy = (xy - hanches[:, None, :]) / tronc
-    if miroir:
-        xy[:, :, 0] *= -1
-    for j in range(17):
-        for c in range(2):
-            xy[:, j, c] = combler(xy[:, j, c])
-    return xy
-
-
+# ------------------------------------------------------------------ 2) normalisation (modele_coups.py)
 # miroir : joueur du haut (vu de face), et gaucher ; les deux à la fois = pas de miroir
-miroirs = [(det[a['id']]['cote_image'] == 'haut') != (MAINS[a['joueur']] == 'gaucher') for a in ann]
+miroirs = [miroir(det[a['id']]['cote_image'] == 'haut', MAINS[a['joueur']] == 'gaucher') for a in ann]
 XY = np.array([normaliser(k, m) for k, m in zip(K, miroirs)])          # (frappes, 26, 17, 2)
 X_A = XY[:, IMPACT].reshape(len(ann), -1)                               # version A : 34 nombres
 X_B = XY.reshape(len(ann), -1)                                          # version B : 884 nombres
@@ -281,4 +251,16 @@ try:
 except ImportError:
     ecrire('(matplotlib absent : pas de matrice_confusion.png)')
 (sortie / 'rapport.txt').write_text('\n'.join(rapport) + '\n', encoding='utf-8')
-print(f'\n-> {sortie} (rapport.txt, matrice_confusion.png, predictions.csv)')
+
+# ------------------------------------------------------------------ 5) le modèle FINAL, pour le script 13 (sans MCP)
+# version B, 4 classes, appris sur TOUTES les frappes gardées (sans les squelettes faux), graine GRAINE
+g = m4 & ~exclues
+final = foret().fit(X_B[g], y_tout[g])
+modele_coups.sauver(final, sortie, {
+    'appris_sur': {'match': MATCH, 'frappes': int(g.sum()), 'points': int(len(set(points[g]))),
+                   'par_classe': {c: int((y_tout[g] == c).sum()) for c in CLASSES_4},
+                   'exclues': 'frappes à squelette faux (' + ' ; '.join(EXCLURE) + ')'},
+    'modele': f'forêt aléatoire, 300 arbres, classes équilibrées, graine {GRAINE}',
+    'score_validation_croisee': 'voir stabilite.txt (moyenne ± écart-type sur 10 graines)'})
+print(f'modèle final sauvegardé : {g.sum()} frappes -> modele_coups.joblib + modele_coups.json')
+print(f'\n-> {sortie} (rapport.txt, matrice_confusion.png, predictions.csv, modele_coups.joblib/.json)')
