@@ -83,6 +83,9 @@ MATCHS = {
         FRAPPES_ECARTEES={},
         POINTS_A_MESURER=[],
         J1_EN_HAUT_SANS_MCP=None,                        # À RÉGLER à la main en regardant un point (script 12)
+        # script 05, en secours si la calibration automatique échoue (moins de 10 repères) : les 4 coins du court
+        # (double) en pixels, [(x, y) proche gauche, proche droit, loin gauche, loin droit] ; None = automatique
+        COINS_COURT=None,
         SOUS_DOSSIERS=True,
     ),
 }

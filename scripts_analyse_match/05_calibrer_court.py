@@ -5,10 +5,15 @@ calculer une HOMOGRAPHIE : une matrice 3x3 qui convertit tout point du sol de l'
   1. Image du court SANS joueurs : médiane pixel par pixel de 15 images de la caméra principale
      (les joueurs bougent, ils disparaissent dans la médiane).
   2. Lignes blanches = pixels peu saturés et très lumineux ; segments droits trouvés par la transformée de Hough.
-  3. Lignes de fond (horizontales, la plus longue = proche, la plus haute = éloignée) et lignes de côté
-     (obliques qui relient les deux lignes de fond) -> 4 coins -> 1re homographie.
+  3. Lignes de fond (horizontales, la plus longue = proche) et lignes de côté (obliques qui relient les deux
+     lignes de fond) -> 4 coins -> 1re homographie. La ligne de fond ÉLOIGNÉE est choisie parmi les lignes
+     horizontales candidates : celle dont la calibration retrouve le plus de repères (à égalité : la plus haute).
+     Sur Sinner–Zverev, la plus haute ligne détectée sur le court vide était le haut du FILET (8 repères, aucun
+     sur la ligne de service) : la calibration paraissait bonne (1 cm d'erreur) mais était fausse.
   4. Elle prédit où sont les couloirs du simple et la ligne de service ; on les cherche là -> 10 points
      -> homographie finale, et erreur mesurée en cm.
+  GARDE-FOU : moins de 10 repères -> ARRÊT avec un message. En secours, on peut donner à la main les 4 coins du
+  court en pixels dans le réglage du match (COINS_COURT, commun.py) : ils remplacent la détection automatique.
 
 Repère : x de 0 à 10,97 m (0 = couloir de gauche à l'image), y de 0 (ligne de fond proche) à 23,77 m.
 Résultat : resultats/05_homographie.json, resultats/05_controle_calibration.jpg (points rouges = repères trouvés)
@@ -18,7 +23,7 @@ import json
 import cv2
 import numpy as np
 
-from commun import RESULTATS, RESULTATS_COMMUN, Video
+from commun import REGLAGE, RESULTATS, RESULTATS_COMMUN, Video
 
 LARG, LONG, COULOIR, SERVICE = 10.97, 23.77, 1.37, 5.485
 
@@ -46,7 +51,10 @@ def intersection(L1, L2):
     return p + s[0] * d
 
 
-def calibrer(img):
+def calibrer(img, coins=None):
+    """-> (H pixels->mètres, repères en pixels, repères en mètres, erreur moyenne en cm).
+    coins : les 4 coins du court (proche gauche, proche droit, loin gauche, loin droit) en pixels, donnés à la main
+    (réglage COINS_COURT du match) ; sinon ils sont trouvés automatiquement."""
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     m = ((hsv[..., 1] < 70) & (hsv[..., 2] > 170)).astype(np.uint8)     # 1 = pixel de ligne blanche
     Hi = m.shape[0]
@@ -70,9 +78,31 @@ def calibrer(img):
             groupes.append({'y': y, 'x0': min(h[0], h[2]), 'x1': max(h[0], h[2])})
     for g in groupes:
         g['etendue'] = g['x1'] - g['x0']
+    if coins is not None:                                              # coins donnés à la main (COINS_COURT)
+        c = np.array(coins, float)
+
+        def ligne(a, b):                                               # droite ajustée sur les pixels blancs,
+            return px.ajuster(a, b) or (a, (b - a) / np.linalg.norm(b - a))   # sinon la droite entre les 2 coins
+        return finir(px, ligne(c[0], c[1]), ligne(c[2], c[3]), ligne(c[0], c[2]), ligne(c[1], c[3]))
     gp = max(groupes, key=lambda g: g['etendue'])                       # ligne de fond proche
-    gl = min([g for g in groupes if g['y'] < gp['y'] - 0.2 * Hi and g['etendue'] > 0.35 * gp['etendue']],
-             key=lambda g: g['y'])                                     # ligne de fond éloignée
+    # ligne de fond éloignée : on ESSAIE chaque ligne horizontale assez longue au-dessus de la proche, et on garde
+    # celle dont la calibration retrouve le plus de repères (ligne de service comprise) ; à égalité, la plus haute
+    # (c'était la règle d'origine). Avant, on prenait d'office la plus haute : sur Sinner–Zverev, c'était le filet.
+    candidats = sorted([g for g in groupes if g['y'] < gp['y'] - 0.2 * Hi and g['etendue'] > 0.35 * gp['etendue']],
+                       key=lambda g: g['y'])
+    resultats = []
+    for gl in candidats:
+        try:
+            resultats.append(essai(px, gp, gl, obliques))
+        except Exception:
+            continue
+    if not resultats:
+        raise ValueError('aucune ligne de fond éloignée possible')
+    return max(resultats, key=lambda r: len(r[1]))                     # max : le 1er (le plus haut) à égalité
+
+
+def essai(px, gp, gl, obliques):
+    """Calibration avec gp comme ligne de fond proche et gl comme ligne de fond éloignée."""
     Lfp = px.ajuster((gp['x0'], gp['y']), (gp['x1'], gp['y']))
     Lfl = px.ajuster((gl['x0'], gl['y']), (gl['x1'], gl['y']))
 
@@ -85,6 +115,11 @@ def calibrer(img):
     g_, d_ = min(cotes, key=lambda s: x_a(s, gp['y'])), max(cotes, key=lambda s: x_a(s, gp['y']))
     Lg = px.ajuster((x_a(g_, gp['y']), gp['y']), (x_a(g_, gl['y']), gl['y']))
     Ld = px.ajuster((x_a(d_, gp['y']), gp['y']), (x_a(d_, gl['y']), gl['y']))
+    return finir(px, Lfp, Lfl, Lg, Ld)
+
+
+def finir(px, Lfp, Lfl, Lg, Ld):
+    """Les 4 lignes du bord du court -> 4 coins -> 1re homographie -> repères prédits cherchés -> homographie finale."""
     coins_img = np.array([intersection(Lfp, Lg), intersection(Lfp, Ld), intersection(Lfl, Lg), intersection(Lfl, Ld)],
                          np.float32)
     coins_m = np.array([[0, 0], [LARG, 0], [0, LONG], [LARG, LONG]], np.float32)
@@ -115,15 +150,27 @@ imgs = [video.image(float(T[k])) for k in idx[np.linspace(0, len(idx) - 1, min(1
 vide = np.median(np.stack([im for im in imgs if im is not None]), axis=0).astype(np.uint8)
 cv2.imwrite(str(RESULTATS_COMMUN / '05_court_vide.jpg'), vide)
 
+REPERES_MIN = 10                      # 4 coins + 4 coins du simple + 2 sur la ligne de service
+COINS = REGLAGE.get('COINS_COURT')     # en secours : les 4 coins donnés à la main (commun.py), sinon None
 essais = []
 for im in [vide] + imgs:              # d'abord le court vide ; en secours, chacune des 15 images
     try:
-        essais.append(calibrer(im) + (im,))
-        if im is vide and essais[-1][3] < 10:
+        essais.append(calibrer(im, COINS) + (im,))
+        # court vide réussi : on s'arrête. Sinon (ex. Sinner–Zverev : court vide flou, lignes peu blanches), on
+        # essaie aussi les 15 images, et on garde celle qui donne le plus de repères puis la plus petite erreur
+        if im is vide and essais[-1][3] < 10 and len(essais[-1][1]) >= REPERES_MIN:
             break
     except Exception:
         continue
-H, pi, pm, err, im = min(essais, key=lambda e: (-len(e[1]), e[3]))
+if essais:
+    H, pi, pm, err, im = min(essais, key=lambda e: (-len(e[1]), e[3]))
+if not essais or len(pi) < REPERES_MIN:
+    raise SystemExit(f"ARRÊT : calibration douteuse ({len(pi) if essais else 0} repères trouvés au lieu de "
+                     f"{REPERES_MIN}). Regarder resultats/<match>/05_court_vide.jpg et donner les 4 coins du court en "
+                     f"pixels (proche gauche, proche droit, loin gauche, loin droit) dans le réglage du match : "
+                     f"COINS_COURT=[(x, y), (x, y), (x, y), (x, y)] (commun.py, MATCHS).")
+if COINS:
+    print('coins du court donnés à la main (COINS_COURT)')
 json.dump({'H_pixel_vers_metres': H.tolist(), 'erreur_moyenne_cm': err}, open(RESULTATS_COMMUN / '05_homographie.json', 'w'),
           indent=1)
 vis = im.copy()
