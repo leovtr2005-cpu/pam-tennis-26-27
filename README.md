@@ -78,9 +78,13 @@ Ces commandes sont écrites pour un Mac avec Homebrew. Le LISEZMOI est écrit po
 | Frappes dans le dataset | **1 181**, sur 223 points, soit 82,0 % des 1 441 coups du MCP ; 241 marquées `a_verifier` (raison dans `raison_a_verifier`) |
 | Précision de l'instant d'impact, mesurée à la main sur les points 18 et 185 | **34/47** frappes à ±1 image (0,04 s), contre 16/47 avant le recalage sur le son |
 | Contrôle visuel des étiquettes (30 frappes tirées au hasard, graine 2026) | **30/30** joueurs justes, **30/30** types de coup justes (une de ces frappes, 156_10, n'est plus dans le dataset : son point a été écarté) |
-| Classification du type de coup (4 classes, fenêtre de 26 images) | **91,4 %** d'exactitude (base naïve (toujours Coup droit) : 33,8 %), **82,0 %** en exactitude équilibrée (balanced accuracy) (base naïve : 25,0 %) |
+| Classification du type de coup (4 classes, fenêtre de 26 images) | **91,8 % ± 0,3** d'exactitude (base naïve (toujours Coup droit) : 33,8 %), **83,4 % ± 0,8** en exactitude équilibrée (balanced accuracy) (base naïve : 25,0 %) ; slices reconnus : 46,7 % ± 3,3 |
+| Classification apprise sur un joueur, testée sur l'autre | Djokovic → Alcaraz : **88,8 % ± 0,3** (équilibrée 78,1 % ± 0,7) ; Alcaraz → Djokovic : **92,5 % ± 0,4** (équilibrée 83,3 % ± 0,6) |
 
-Les détails de la classification sont dans `scripts_analyse_match/resultats/ao2025_qf_djokovic_alcaraz/11_classification/rapport.txt`.
+Les scores de classification sont des **moyennes ± écarts-types sur 10 découpages** de la validation croisée (graines
+0 à 9 pour le découpage par point et pour la forêt aléatoire) : un seul découpage peut s'écarter de plusieurs points,
+surtout pour les slices (82 frappes seulement). Le rapport détaillé du script 11, lui, est fait avec la graine 0 :
+`scripts_analyse_match/resultats/ao2025_qf_djokovic_alcaraz/11_classification/rapport.txt`.
 
 ## Limites connues
 - **Instants d'impact décalés.** Le 07 place l'impact sur le « pop » de la raquette le plus proche du pic de
