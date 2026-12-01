@@ -97,6 +97,43 @@ sont **exclues de l'apprentissage et de l'évaluation** : elles restent dans le 
 exclusion, la version B fait 91,8 % ± 0,3 (équilibrée 83,4 % ± 0,8) : l'exclusion ne fait pas baisser le score, sauf
 **Djokovic → Alcaraz en exactitude équilibrée : 76,9 % au lieu de 78,1 % (−1,2 point, environ 2 écarts-types)**.
 
+## Mode sans MCP
+Le but final : retrouver les coups d'un match **sans** les stats du MCP. Trois scripts :
+- **12** trouve les frappes passage par passage (pic de vitesse du poignet, son de l'impact, service = bras levé,
+  programmation dynamique qui fait alterner les joueurs). Il donne le côté du frappeur (bas / haut), pas son nom ;
+- **13** donne à chaque frappe un type de coup, avec le modèle appris par le 11 sur Djokovic–Alcaraz, **sans le
+  réapprendre** ;
+- **14** compare le résultat au MCP. C'est le seul de ces trois scripts qui lit le MCP : il sert de corrigé.
+
+**Règle de réglage.** Les seuils du 12 ont été réglés sur le point 18, puis la pénalité par frappe
+(`PENALITE_FRAPPE`) sur le match 1 entier. Ils sont maintenant **figés**. Le match 2 (Sinner–Zverev, finale de
+l'Open d'Australie 2025) n'a servi qu'à **une seule mesure**, sans aucun réglage dessus.
+
+| Indicateur | Match 1 : point 18 (réglage) | Match 1 : 223 points du dataset | Match 2 : 138 points retrouvés |
+|---|---|---|---|
+| Coups au MCP / coups trouvés | 27 / 29 | 1 183 / 1 560 | 906 / 1 059 |
+| Frappes retrouvées (même côté, ±0,12 s) | 70 % | 79,6 % | — (pas de référence datée) |
+| Fausses frappes | 34 % | 39,7 % | — |
+| Points au bon nombre de coups | 0/1 | 30,0 % | **21,7 %** |
+| … et bon joueur à chaque coup | 0/1 | 29,6 % | **18,1 %** |
+| … et bon type à chaque coup (de bout en bout) | 0/1 | 22,9 % ⚠️ | **12,3 %** |
+| Type juste, sur tous les coups alignés dans l'ordre du point | 96 % | 83,6 % ⚠️ | **82,1 %** |
+| Type juste, rapporté à tous les coups du MCP (4 classes) | 96 % | 81,2 % ⚠️ | **73,6 %** |
+
+⚠️ **Type de coup optimiste sur le match 1** : le modèle du 11 a appris sur ces mêmes frappes. Le vrai test est le
+match 2, que le modèle n'a jamais vu : environ **82 %** de types justes sur les coups alignés.
+
+Pour lire ce tableau :
+- **Bon joueur** : sans MCP, on connaît le côté, pas le nom. Pour comparer, le côté de départ est déduit par un vote
+  des services, puis on suit les changements de côté du MCP.
+- **Ce qui limite surtout le mode sans MCP**, ce sont les **fausses frappes**, et non le type de coup : il y a des
+  gestes avant le premier coup ou après le dernier, et des pics de vitesse au milieu de l'échange sans frappe.
+  C'est pour ça que le nombre de coups n'est juste que sur 22 à 30 % des points.
+- **Sur le match 2**, une partie des points manque aussi parce que la caméra principale change de cadrage (voir
+  « Limites connues »).
+
+Détails : `scripts_analyse_match/resultats/<match>/sans_mcp/14_comparaison.txt`.
+
 ## Limites connues
 - **Instants d'impact décalés.** Le 07 place l'impact sur le « pop » de la raquette le plus proche du pic de
   vitesse du poignet ; il se trompe parfois de pop (rebond, bruit). Sur les points 18 et 185, mesurés image par
