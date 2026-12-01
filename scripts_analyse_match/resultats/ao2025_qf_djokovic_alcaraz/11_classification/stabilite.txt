@@ -1,0 +1,15 @@
+STABILITÉ du script 11 : moyenne ± écart-type sur 10 graines (0 à 9 : découpage par point et forêt)
+1181 frappes dans le dataset ; 23 à squelette faux (exclues dans la version officielle : « image de l impact sur un autre plan » ou « squelette sur une autre personne »)
+
+                                                 avec exclusion (officiel)  sans exclusion (comparaison)
+frappes (4 classes)                                                   1115                          1131
+A exactitude                                                   88.9 % ± 0.3                   88.9 % ± 0.4
+A exactitude équilibrée                                        79.8 % ± 0.7                   79.9 % ± 0.8
+A rappel du slice                                              39.8 % ± 2.6                   40.6 % ± 3.0
+B exactitude                                                   92.3 % ± 0.4                   91.8 % ± 0.3
+B exactitude équilibrée                                        83.9 % ± 0.8                   83.4 % ± 0.8
+B rappel du slice                                              47.7 % ± 2.8                   46.7 % ± 3.3
+Djokovic -> Alcaraz exactitude                                 88.5 % ± 0.2                   88.8 % ± 0.3
+Djokovic -> Alcaraz exactitude équilibrée                      76.9 % ± 0.5                   78.1 % ± 0.7
+Alcaraz -> Djokovic exactitude                                 92.3 % ± 0.4                   92.5 % ± 0.4
+Alcaraz -> Djokovic exactitude équilibrée                      83.5 % ± 0.7                   83.3 % ± 0.6

@@ -16,6 +16,11 @@ côté dans l'essai principal ; un essai à 5 classes la reprend).
 4. Comparaison à une base naïve (toujours la classe la plus fréquente de l'apprentissage).
 Essais : A et B (4 classes) ; B sans les frappes a_verifier ; B à 5 classes ; B appris sur un joueur et testé
 sur l'autre ; détail des erreurs des slices (slice CD / slice revers).
+5. Frappes à SQUELETTE FAUX exclues par défaut, de l'apprentissage ET de l'évaluation (EXCLURE_PAR_DEFAUT) :
+   « image de l'impact sur un autre plan » et « squelette sur une autre personne » (contrôle de qualité du 09b).
+   Elles restent dans le dataset, signalées ; une ligne du rapport donne le score SANS cette exclusion.
+Un seul découpage peut s'écarter de plusieurs points (surtout pour les slices) : les chiffres officiels sont la
+moyenne ± écart-type sur 10 graines, calculée par controles/stabilite_11.py avec les fonctions de ce script.
 
 Résultat : resultats/11_classification/ : rapport.txt, matrice_confusion.png (essai principal : B, 4 classes),
            predictions.csv (une ligne par frappe : vraie classe, classe prédite, point, a_verifier)
@@ -100,22 +105,69 @@ joueurs = np.array([a['joueur'] for a in ann])
 a_verif = np.array([a['a_verifier'] == 'oui' for a in ann])
 types = np.array([a['type_coup'] for a in ann])
 
+# frappes à SQUELETTE FAUX (contrôle de qualité du 09b) : le squelette n'est pas celui du frappeur (arbitre,
+# spectateur) ou l'image de l'impact n'est pas filmée par la caméra principale. Apprendre dessus = apprendre du
+# bruit : elles sont exclues de l'apprentissage ET de l'évaluation, mais restent dans le dataset (a_verifier).
+EXCLURE = ("image de l'impact sur un autre plan", 'squelette sur une autre personne')
+EXCLURE_PAR_DEFAUT = True
+faux = np.array([any(r in a['raison_a_verifier'] for r in EXCLURE) for a in ann])
+exclues = faux if EXCLURE_PAR_DEFAUT else np.zeros(len(ann), dtype=bool)
+m4 = np.isin(y_tout, CLASSES_4)                         # les 4 classes de l'essai principal
+J1, J2 = JOUEURS['1'], JOUEURS['2']                     # les deux joueurs du match (commun.py)
 
-def foret():
-    return RandomForestClassifier(n_estimators=300, class_weight='balanced', random_state=GRAINE, n_jobs=-1)
+
+def foret(graine=GRAINE):
+    return RandomForestClassifier(n_estimators=300, class_weight='balanced', random_state=graine, n_jobs=-1)
 
 
 # ------------------------------------------------------------------ 3) validation croisée par point
-def validation(X, y, groupes):
-    """5 morceaux, par point. -> (prédictions hors morceau du modèle, de la base naïve, scores par morceau)."""
-    cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=GRAINE)
+def validation(X, y, groupes, exclu, graine=GRAINE):
+    """5 morceaux, par point, découpés sur les frappes GARDÉES (exclu = False).
+    -> (prédictions hors morceau du modèle, de la base naïve, scores par morceau sur les frappes gardées).
+    Les frappes exclues n'apprennent jamais et ne comptent pas dans les scores ; elles sont quand même prédites, par
+    le modèle du morceau qui teste leur point (il n'a donc jamais vu leur point), pour predictions.csv."""
+    garde = np.where(~exclu)[0]
+    cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=graine)
     pred, naif = np.empty(len(y), dtype=object), np.empty(len(y), dtype=object)
     scores = []
-    for app, test in cv.split(X, y, groupes):
-        pred[test] = foret().fit(X[app], y[app]).predict(X[test])
-        naif[test] = DummyClassifier(strategy='most_frequent').fit(X[app], y[app]).predict(X[test])
+    for app, test in cv.split(X[garde], y[garde], groupes[garde]):
+        app, test = garde[app], garde[test]
+        a_predire = np.union1d(test, np.where(exclu & np.isin(groupes, groupes[test]))[0])
+        modele = foret(graine).fit(X[app], y[app])
+        pred[a_predire] = modele.predict(X[a_predire])
+        naif[a_predire] = DummyClassifier(strategy='most_frequent').fit(X[app], y[app]).predict(X[a_predire])
         scores.append(((pred[test] == y[test]).mean(), balanced_accuracy_score(y[test], pred[test])))
+    reste = np.array([p is None for p in pred])         # exclues dont le point n'a aucune frappe gardée
+    if reste.any():
+        pred[reste] = foret(graine).fit(X[garde], y[garde]).predict(X[reste])
+        naif[reste] = DummyClassifier(strategy='most_frequent').fit(X[garde], y[garde]).predict(X[reste])
     return pred, naif, np.array(scores)
+
+
+def croise(appris, teste, exclu, graine=GRAINE):
+    """Appris sur un joueur, testé sur l'autre (version B, 4 classes, frappes gardées).
+    -> (nb de frappes apprises, vraies classes testées, prédictions, base naïve)."""
+    ma, mt = m4 & ~exclu & (joueurs == appris), m4 & ~exclu & (joueurs == teste)
+    p = foret(graine).fit(X_B[ma], y_tout[ma]).predict(X_B[mt])
+    n_ = DummyClassifier(strategy='most_frequent').fit(X_B[ma], y_tout[ma]).predict(X_B[mt])
+    return ma.sum(), y_tout[mt], p, n_
+
+
+def scores_principaux(graine, exclu):
+    """Les chiffres du README pour UNE graine (de 0 à 1) : versions A et B (exactitude, exactitude équilibrée,
+    rappel du slice) et essais croisés. Utilisée par controles/stabilite_11.py (10 graines)."""
+    r, k = {}, ~exclu[m4]
+    for v, X in (('A', X_A), ('B', X_B)):
+        p = validation(X[m4], y_tout[m4], points[m4], exclu[m4], graine)[0][k]
+        y = y_tout[m4][k]
+        r[f'{v} exactitude'] = (p == y).mean()
+        r[f'{v} exactitude équilibrée'] = balanced_accuracy_score(y, p)
+        r[f'{v} rappel du slice'] = ((p == 'Slice') & (y == 'Slice')).sum() / (y == 'Slice').sum()
+    for a, t in ((J1, J2), (J2, J1)):
+        _, y, p, _ = croise(a, t, exclu, graine)
+        r[f'{a} -> {t} exactitude'] = (p == y).mean()
+        r[f'{a} -> {t} exactitude équilibrée'] = balanced_accuracy_score(y, p)
+    return r
 
 
 def bilan(nom, y, pred, naif, scores=None):
@@ -127,23 +179,33 @@ def bilan(nom, y, pred, naif, scores=None):
            f'{balanced_accuracy_score(y, naif):.1%}  (toujours « {max(set(naif), key=list(naif).count)} »)')
 
 
+# ====== fin des définitions : controles/stabilite_11.py exécute ce script JUSQU'ICI, puis appelle
+#        scores_principaux() avec 10 graines. Ci-dessous : les essais du rapport (graine GRAINE).
+
 ecrire('ÉTAPE 11 – classification du type de coup (forêt aléatoire, validation croisée par point)')
 ecrire(f'{len(ann)} frappes dans le dataset, {len(set(points))} points')
+ecrire(f'{exclues.sum()} frappes à squelette faux exclues (apprentissage et évaluation) : « image de l impact sur un '
+       f'autre plan » ou « squelette sur une autre personne » ; elles restent dans le dataset, signalées'
+       if EXCLURE_PAR_DEFAUT else f'Frappes à squelette faux NON exclues (EXCLURE_PAR_DEFAUT = False) : {faux.sum()}')
+ecrire(f'Graine {GRAINE} (un seul découpage) ; moyenne ± écart-type sur 10 graines : stabilite.txt '
+       f'(controles/stabilite_11.py)')
 ecrire()
 
-# essais A et B, 4 classes
-m4 = np.isin(y_tout, CLASSES_4)
-ecrire(f'--- 4 classes ({", ".join(f"{c} {(y_tout == c).sum()}" for c in CLASSES_4)})')
-pA, nA, sA = validation(X_A[m4], y_tout[m4], points[m4])
-bilan('Version A : squelette à l impact seul (34 nombres)', y_tout[m4], pA, nA, sA)
-pB, nB, sB = validation(X_B[m4], y_tout[m4], points[m4])
-bilan('Version B : fenêtre de 26 images (884 nombres)', y_tout[m4], pB, nB, sB)
+# essais A et B, 4 classes (g4 : frappes gardées parmi les 4 classes)
+g4 = ~exclues[m4]
+ecrire(f'--- 4 classes ({", ".join(f"{c} {(y_tout[m4 & ~exclues] == c).sum()}" for c in CLASSES_4)})')
+pA, nA, sA = validation(X_A[m4], y_tout[m4], points[m4], exclues[m4])
+bilan('Version A : squelette à l impact seul (34 nombres)', y_tout[m4][g4], pA[g4], nA[g4], sA)
+pB, nB, sB = validation(X_B[m4], y_tout[m4], points[m4], exclues[m4])
+bilan('Version B : fenêtre de 26 images (884 nombres)', y_tout[m4][g4], pB[g4], nB[g4], sB)
+p0, n0, s0 = validation(X_B[m4], y_tout[m4], points[m4], np.zeros(m4.sum(), dtype=bool))
+bilan('Pour comparaison, version B SANS exclure les frappes à squelette faux', y_tout[m4], p0, n0, s0)
 ecrire()
 
 # essai principal (B, 4 classes) : détail par classe et matrice de confusion
 ecrire('--- Essai principal : version B, 4 classes')
-ecrire(classification_report(y_tout[m4], pB, labels=CLASSES_4, digits=3, zero_division=0))
-mc = confusion_matrix(y_tout[m4], pB, labels=CLASSES_4)
+ecrire(classification_report(y_tout[m4][g4], pB[g4], labels=CLASSES_4, digits=3, zero_division=0))
+mc = confusion_matrix(y_tout[m4][g4], pB[g4], labels=CLASSES_4)
 ecrire('Matrice de confusion (lignes = vraie classe, colonnes = classe prédite) :')
 ecrire(' ' * 12 + ''.join(f'{c[:10]:>11s}' for c in CLASSES_4))
 for c, ligne in zip(CLASSES_4, mc):
@@ -152,7 +214,7 @@ ecrire()
 
 # erreurs des slices : slice CD et slice revers séparément
 ecrire('--- Slices : où vont-ils ? (version B, 4 classes)')
-ts, ps = types[m4], pB
+ts, ps = types[m4][g4], pB[g4]
 for t in ('Slice CD', 'Slice revers'):
     m = ts == t
     if m.any():
@@ -160,7 +222,7 @@ for t in ('Slice CD', 'Slice revers'):
 ecrire()
 
 # les entrées qui comptent le plus (modèle appris sur toutes les frappes, 4 classes, version B)
-imp = foret().fit(X_B[m4], y_tout[m4]).feature_importances_
+imp = foret().fit(X_B[m4 & ~exclues], y_tout[m4 & ~exclues]).feature_importances_
 ecrire('--- Les 10 entrées les plus utiles au modèle (version B)')
 for k in np.argsort(imp)[::-1][:10]:
     ecrire(f'  {noms_B[k]:32s} {imp[k]:.4f}')
@@ -172,34 +234,33 @@ ecrire()
 # essai sans les frappes a_verifier
 m = m4 & ~a_verif
 ecrire(f'--- Sans les frappes a_verifier ({a_verif[m4].sum()} retirées)')
-p, n_, s = validation(X_B[m], y_tout[m], points[m])
-bilan('Version B, 4 classes', y_tout[m], p, n_, s)
+p, n_, s = validation(X_B[m], y_tout[m], points[m], exclues[m])
+bilan('Version B, 4 classes', y_tout[m][~exclues[m]], p[~exclues[m]], n_[~exclues[m]], s)
 ecrire()
 
 # essai à 5 classes
 m5 = np.isin(y_tout, CLASSES_5)
 ecrire(f'--- 5 classes (avec « Autre » : {(y_tout == "Autre").sum()} frappes)')
-p5, n5, s5 = validation(X_B[m5], y_tout[m5], points[m5])
-bilan('Version B, 5 classes', y_tout[m5], p5, n5, s5)
-ecrire(classification_report(y_tout[m5], p5, labels=CLASSES_5, digits=3, zero_division=0))
+p5, n5, s5 = validation(X_B[m5], y_tout[m5], points[m5], exclues[m5])
+k5 = ~exclues[m5]
+bilan('Version B, 5 classes', y_tout[m5][k5], p5[k5], n5[k5], s5)
+ecrire(classification_report(y_tout[m5][k5], p5[k5], labels=CLASSES_5, digits=3, zero_division=0))
 
 # un joueur -> l'autre
 ecrire('--- Appris sur un joueur, testé sur l autre (version B, 4 classes)')
-J1, J2 = JOUEURS['1'], JOUEURS['2']                     # les deux joueurs du match (commun.py)
 for appris, teste in ((J1, J2), (J2, J1)):
-    ma, mt = m4 & (joueurs == appris), m4 & (joueurs == teste)
-    p = foret().fit(X_B[ma], y_tout[ma]).predict(X_B[mt])
-    n_ = DummyClassifier(strategy='most_frequent').fit(X_B[ma], y_tout[ma]).predict(X_B[mt])
-    bilan(f'Appris sur {appris} ({ma.sum()}), testé sur {teste}', y_tout[mt], p, n_)
+    n_app, y, p, n_ = croise(appris, teste, exclues)
+    bilan(f'Appris sur {appris} ({n_app}), testé sur {teste}', y, p, n_)
 ecrire()
 
 # ------------------------------------------------------------------ 4) fichiers de résultats
 with open(sortie / 'predictions.csv', 'w', newline='', encoding='utf-8-sig') as fh:
     w = csv.writer(fh, delimiter=';')
-    w.writerow(['id', 'point', 'joueur', 'type_coup', 'classe_vraie', 'classe_predite', 'correct', 'a_verifier'])
-    for a, p in zip([a for a, m in zip(ann, m4) if m], pB):
+    w.writerow(['id', 'point', 'joueur', 'type_coup', 'classe_vraie', 'classe_predite', 'correct', 'a_verifier',
+                'exclue_squelette_faux'])
+    for a, p, ex in zip([a for a, m in zip(ann, m4) if m], pB, exclues[m4]):
         w.writerow([a['id'], a['point'], a['joueur'], a['type_coup'], a['classe'], p,
-                    'oui' if p == a['classe'] else 'non', a['a_verifier']])
+                    'oui' if p == a['classe'] else 'non', a['a_verifier'], 'oui' if ex else 'non'])
 try:
     import matplotlib
     matplotlib.use('Agg')
@@ -215,7 +276,7 @@ try:
     ax.set_yticks(range(4)); ax.set_yticklabels(CLASSES_4)
     ax.set_xlabel('classe prédite'); ax.set_ylabel('vraie classe')
     ax.set_title(f'Forêt aléatoire, fenêtre de 26 images, validation par point\n'
-                 f'exactitude {(pB == y_tout[m4]).mean():.1%} (base naïve {(nB == y_tout[m4]).mean():.1%})')
+                 f'exactitude {(pB[g4] == y_tout[m4][g4]).mean():.1%} (base naïve {(nB[g4] == y_tout[m4][g4]).mean():.1%})')
     fig.tight_layout(); fig.savefig(sortie / 'matrice_confusion.png', dpi=120)
 except ImportError:
     ecrire('(matplotlib absent : pas de matrice_confusion.png)')
