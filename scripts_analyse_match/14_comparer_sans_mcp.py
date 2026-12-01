@@ -15,7 +15,9 @@ Indicateurs :
     type de coup juste parmi les frappes retrouvées ;
   - par POINT : bon NOMBRE de coups ; bon nombre ET bon JOUEUR à chaque coup (ordre des côtés) ; bon nombre, bon
     joueur ET bon TYPE à chaque coup (4 classes : un coup « Autre » du MCP est forcément faux), « de bout en bout » ;
-  - par COUP, dans les points au bon nombre de coups : bon joueur, bon type (coup par coup, dans l'ordre).
+  - par COUP, dans les points au bon nombre de coups : bon joueur, bon type (coup par coup, dans l'ordre) ;
+  - par COUP, dans TOUS les points : les coups trouvés sont alignés sur ceux du MCP dans l'ordre du point
+    (programmation dynamique, trous permis, même côté) ; type juste parmi les coups alignés.
 On donne aussi les chiffres du seul point 18 (celui qui a servi à régler les seuils du 12) s'il est dans la liste.
 
 Résultat : resultats/<match>/sans_mcp/14_comparaison.txt (+ 14_comparaison.json, 14_points.csv : un point par ligne)
@@ -81,6 +83,28 @@ def cote_attendu(n, joueur):
 
 
 # ------------------------------------------------------------------ indicateurs par point (et par coup)
+def aligner(ref, trouve):
+    """Aligne dans l'ORDRE les coups du MCP et les coups trouvés, en autorisant les trous (coup manqué ou en trop) :
+    programmation dynamique, +1 si les deux coups sont du même côté, -1 sinon ou pour un trou. Renvoie les paires
+    (coup du MCP, coup trouvé) alignées et du MÊME côté."""
+    n, m = len(ref), len(trouve)
+    S = np.zeros((n + 1, m + 1)); S[:, 0] = -np.arange(n + 1); S[0, :] = -np.arange(m + 1)
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            S[i, j] = max(S[i - 1, j - 1] + (1 if ref[i - 1][0] == trouve[j - 1][0] else -1), S[i - 1, j] - 1, S[i, j - 1] - 1)
+    paires, i, j = [], n, m
+    while i > 0 and j > 0:
+        if S[i, j] == S[i - 1, j - 1] + (1 if ref[i - 1][0] == trouve[j - 1][0] else -1):
+            if ref[i - 1][0] == trouve[j - 1][0]:
+                paires.append((ref[i - 1], trouve[j - 1]))
+            i, j = i - 1, j - 1
+        elif S[i, j] == S[i - 1, j] - 1:
+            i -= 1
+        else:
+            j -= 1
+    return paires
+
+
 par_point = []
 for n in nums:
     ref = [(cote_attendu(n, cp['joueur']), classe(cp['type'])) for cp in points_mcp[n]['coups']]
@@ -92,6 +116,10 @@ for n in nums:
                       'bon_joueur': joueurs, 'bon_type': types,
                       'coups_bon_joueur': sum(r[0] == a[0] for r, a in zip(ref, trouve)) if nb else None,
                       'coups_bon_type': sum(r[1] == a[1] for r, a in zip(ref, trouve)) if nb else None,
+                      'coups_mcp_4_classes': sum(r[1] != 'Autre' for r in ref),
+                      'alignes': len(al := aligner(ref, trouve)),
+                      'alignes_4_classes': sum(r[1] != 'Autre' for r, _ in al),
+                      'alignes_bon_type': sum(r[1] == a[1] for r, a in al),
                       'avec_autre': any(r[1] == 'Autre' for r in ref)})
 
 
@@ -150,6 +178,9 @@ def resume(sel):
             'bon_type_sans_autre': sum(x['bon_type'] for x in pp if not x['avec_autre']),
             'coups_des_points_bon_nombre': sum(x['coups_mcp'] for x in nb),
             'coups_bon_joueur': sum(x['coups_bon_joueur'] for x in nb), 'coups_bon_type': sum(x['coups_bon_type'] for x in nb),
+            'coups_mcp_4_classes': sum(x['coups_mcp_4_classes'] for x in pp), 'alignes': sum(x['alignes'] for x in pp),
+            'alignes_4_classes': sum(x['alignes_4_classes'] for x in pp),
+            'alignes_bon_type': sum(x['alignes_bon_type'] for x in pp),
             'frappes': par_frappe(sel)}
 
 
@@ -195,6 +226,9 @@ for nom, r in groupes.items():
            f"   [points sans coup « Autre » : {pc(r['bon_type_sans_autre'], r['points_sans_autre'])}]")
     ecrire(f"  coups des points au bon nombre : bon joueur {pc(r['coups_bon_joueur'], r['coups_des_points_bon_nombre'])}, "
            f"bon type {pc(r['coups_bon_type'], r['coups_des_points_bon_nombre'])}")
+    ecrire(f"  TOUS les coups, alignés dans l'ordre du point (même côté) : {pc(r['alignes'], r['coups_mcp'])} des coups du MCP ; "
+           f"bon type {pc(r['alignes_bon_type'], r['alignes_4_classes'])} des alignés (4 classes), soit "
+           f"{pc(r['alignes_bon_type'], r['coups_mcp_4_classes'])} de tous les coups du MCP (4 classes)")
     ecrire()
 
 RESULTATS_SANS_MCP.mkdir(parents=True, exist_ok=True)

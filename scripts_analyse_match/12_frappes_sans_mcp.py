@@ -20,8 +20,8 @@ Puis, pour chaque passage de jeu :
        - le 2e service (facultatif) est la seule exception à l'alternance : il redémarre la suite, mais
          seulement s'il y a AU PLUS 1 frappe entre le 1er service et lui (après une faute, le relanceur ne
          peut renvoyer la balle qu'une fois).
-     Pour chaque candidat i : meilleur[i] = son score + le plus grand meilleur[j] d'un candidat j qui peut le
-     précéder. On part du candidat qui a le plus grand meilleur[] et on remonte les « précédents ».
+     Pour chaque candidat i : meilleur[i] = son score - PENALITE_FRAPPE + le plus grand meilleur[j] d'un
+     candidat j qui peut le précéder. On part du candidat qui a le plus grand meilleur[] et on remonte les « précédents ».
 On connaît le CÔTÉ de chaque frappe (joueur du bas ou du haut), pas son NOM : sans le MCP ni la lecture du score,
 on ne sait pas qui est de quel côté (les joueurs changent de côté tous les jeux impairs). Le type de coup est
 donné par le script 13 ; la comparaison avec le MCP est faite par le script 14.
@@ -30,8 +30,8 @@ RÈGLE DU TEST : les seuils ci-dessous ont été réglés en regardant le seul p
 sont FIGÉS : on ne les retouche pas pour un autre point ou un autre match, sinon la mesure ne vaut plus rien.
 
 LIMITES de la programmation dynamique (à connaître) :
-  - tous les scores gardés sont positifs (≥ SEUIL_PIC), donc la DP préfère les suites LONGUES : un faux pic
-    qui s'insère sans casser l'alternance sera gardé ;
+  - sans pénalité, tous les scores sont positifs (≥ SEUIL_PIC) et la DP préfère les suites LONGUES : un faux pic
+    qui s'insère sans casser l'alternance est gardé. La PÉNALITÉ par frappe (PENALITE_FRAPPE) limite ce défaut ;
   - le choix entre deux pics proches du même joueur peut se jouer à rien : au point 18, le coup 10 (733,44 s,
     score 1,00) n'est préféré au faux pic de 733,00 s (score 0,99) qu'à 0,01 près ;
   - un geste bras levé du serveur juste après le retour de son 1er service peut être pris pour un 2e service.
@@ -62,6 +62,14 @@ BONUS_SON = 0.5            # ajouté au signal si un impact sonore tombe tout pr
 FENETRE_SON = 3            # …à ±3 images, soit ±0,12 s
 SEUIL_SERVICE = 0.3        # poignet droit au-dessus du nez d'au moins 0,3 taille de tronc = bras levé
 DUREE_SERVICE = 4.0        # on cherche le service dans les 4 premières secondes du passage
+# PÉNALITÉ par frappe dans la programmation dynamique (ajoutée le 2026-12-01) : chaque frappe gardée « coûte »
+# PENALITE_FRAPPE, donc un pic faible (score < 1,0) n'est gardé que s'il permet d'en garder d'autres. Sans elle, la
+# DP gardait tout pic qui s'insérait (45 % de fausses frappes, surtout avant le 1er et après le dernier coup).
+# RÉGLÉE SUR LE MATCH 1 SEUL (Djokovic–Alcaraz, tous les points du dataset) : essais 0,25 à 1,5 ; règle de choix
+# = le plus de points au bon nombre de coups SANS perdre de frappes retrouvées -> 1,0. Mesurée ensuite UNE fois
+# sur le match 2, jamais réglée dessus. Essais rejetés : retirer les frappes sans son en fin de suite, couper
+# l'échange à la 1re pause de plus de 2 s (perdent 5 et 25 points de frappes retrouvées).
+PENALITE_FRAPPE = 1.0
 
 video = Video()
 H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
@@ -186,6 +194,9 @@ def nettoyer(cand):
     precedent = [None] * n    # la frappe juste avant i dans cette meilleure suite
     court = [None] * n        # somme de la suite « 1er service -> i » (au plus 1 frappe après le service)
 
+    def gain(f):              # ce que rapporte la frappe f à la suite : son score moins la pénalité
+        return f['score'] - PENALITE_FRAPPE
+
     def peut_suivre(g, f):    # la frappe f peut-elle venir juste après la frappe g ?
         return g['cote'] != f['cote'] and f['t'] - g['t'] >= ECART_MIN
 
@@ -193,22 +204,22 @@ def nettoyer(cand):
         if f['deuxieme']:                                         # 2e service : il ne peut suivre que le 1er
             for j in range(i):                                    # service, ou la frappe juste après lui
                 if court[j] is not None and f['t'] - cand[j]['t'] >= ECART_MIN:   # (alternance non exigée)
-                    s = court[j] + f['score']
+                    s = court[j] + gain(f)
                     if meilleur[i] is None or s > meilleur[i]:
                         meilleur[i], precedent[i] = s, j
             continue
         if i_serv is None or i == i_serv:                         # sans service, une suite peut commencer partout
-            meilleur[i] = f['score']
+            meilleur[i] = gain(f)
         if i == i_serv:
-            court[i] = f['score']
+            court[i] = gain(f)
             continue
         for j in range(i):                                        # cas normal : le meilleur précédent possible
             if meilleur[j] is not None and peut_suivre(cand[j], f):
-                s = meilleur[j] + f['score']
+                s = meilleur[j] + gain(f)
                 if meilleur[i] is None or s > meilleur[i]:
                     meilleur[i], precedent[i] = s, j
         if i_serv is not None and peut_suivre(cand[i_serv], f):  # la suite courte « service -> i »
-            court[i] = court[i_serv] + f['score']
+            court[i] = court[i_serv] + gain(f)
 
     i = max((k for k in range(n) if meilleur[k] is not None), key=lambda k: meilleur[k])
     suite = []
