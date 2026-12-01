@@ -105,14 +105,24 @@ for r in lignes:
                    'serveur': srv, 'gagnant': r['PtWinner'], 'coups': coups,
                    'code_1re': r['1st'], 'code_2e': r['2nd']})       # codes MCP bruts du point
 
-# 3) côté du court : on change de côté après chaque jeu impair d'un set -> nombre de changements avant chaque point
-jeux_sets_finis, prec = [], None
+# 3) côté du court -> nombre de changements avant chaque point. On change de côté :
+#    - après chaque jeu impair d'un set (le jeu décisif compte pour un jeu : 6-6 puis jeu décisif = 13 jeux, on
+#      change donc aussi de côté à la fin d'un set gagné au jeu décisif) ;
+#    - PENDANT un jeu décisif, tous les 6 points (après le 6e, le 12e…). Oublié jusqu'ici : le match 1 n'avait pas de
+#      jeu décisif ; sur Sinner–Zverev (jeu décisif 7-4 au set 2), tout le set 3 était inversé.
+def points_du_jeu_decisif(p):
+    """Points déjà joués dans le jeu décisif avant ce point (0 hors jeu décisif ; à 6-6 le score est 0, 1, 2…)."""
+    return sum(int(x) for x in p['pts']) if p['jeux'] == [6, 6] else 0
+
+
+changements_sets_finis, prec = 0, None
 for p in points:
     s, g = p['sets_termines'], sum(p['jeux'])
-    if prec and s > prec[0]:
-        jeux_sets_finis.append(prec[1] + 1)
-    prec = (s, g)
-    p['changements_de_cote'] = sum((x + 1) // 2 for x in jeux_sets_finis) + (g + 1) // 2
+    if prec and s > prec['sets_termines']:          # le point précédent a fini un set
+        jeux_du_set = sum(prec['jeux']) + 1
+        changements_sets_finis += (jeux_du_set + 1) // 2 + points_du_jeu_decisif(prec) // 6
+    prec = p
+    p['changements_de_cote'] = changements_sets_finis + (g + 1) // 2 + points_du_jeu_decisif(p) // 6
 
 json.dump(points, open(RESULTATS / '02_points_mcp.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
