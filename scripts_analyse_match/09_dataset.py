@@ -17,7 +17,7 @@ import subprocess
 
 import numpy as np
 
-from commun import JOUEURS, RESULTATS, RESULTATS_COMMUN, vers_metres, Video
+from commun import JOUEURS, RESULTATS, RESULTATS_COMMUN, squelettes_du_point, vers_metres, Video
 
 GARDER_DOUTEUX = False
 
@@ -42,8 +42,7 @@ lignes, fenetres, squelettes = [], [], {}
 for f in frappes:
     num, rang, c, ti = int(f['point']), int(f['rang']), int(f['cote']), float(f['t_impact_s'])
     if num not in squelettes:
-        d = np.load(RESULTATS_COMMUN / '06_squelettes' / f'point_{num:03d}.npz')
-        squelettes[num] = (d['t'], d['kp'])
+        squelettes[num] = squelettes_du_point(num, json.load(open(RESULTATS / '04_passages_points.json')))[:2]
     T, KP = squelettes[num]
     pt = points[num]
     cp = pt['coups'][rang - 1]

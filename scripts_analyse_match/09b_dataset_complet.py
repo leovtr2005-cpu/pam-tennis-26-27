@@ -49,7 +49,7 @@ from scipy.ndimage import gaussian_filter1d, median_filter
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
 from commun import (FPS, JOUEURS, MAINS, numero_image, POINTS, REGLAGE, RESULTATS, RESULTATS_COMMUN, REVERS,
-                    vers_metres, Video)
+                    squelettes_du_point, vers_metres, Video)
 
 GARDER_DOUTEUX = False
 AVANT, APRES = 15, 10            # fenêtre courte : 26 images, impact à l'indice 15
@@ -411,7 +411,8 @@ def encoder(images, chemin, t0=None):
 # ------------------------------------------------------------------ squelettes et sons de chaque point
 def charger_point(num):
     """Squelettes du point rangés par NUMÉRO D'IMAGE de la vidéo, et pops de balle de ses passages."""
-    d = np.load(RESULTATS_COMMUN / '06_squelettes' / f'point_{num:03d}.npz')
+    t_sq, kp_sq, _ = squelettes_du_point(num, tous_passages)
+    d = {'t': t_sq, 'kp': kp_sq}
     numeros = numero_image(d['t'])                     # surtout pas np.round : voir numero_image dans commun.py
     par_image = {n: i for i, n in enumerate(numeros)}
     vals, nb = np.unique(numeros, return_counts=True)

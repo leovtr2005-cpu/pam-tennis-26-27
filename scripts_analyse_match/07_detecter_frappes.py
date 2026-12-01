@@ -43,7 +43,8 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter, uniform_filter1d
 from scipy.signal import butter, find_peaks, sosfiltfilt
 
-from commun import FPS, JOUEURS, points_a_traiter, REGLAGE, RESULTATS, RESULTATS_COMMUN, vers_metres, Video
+from commun import (a_des_squelettes, FPS, JOUEURS, points_a_traiter, REGLAGE, RESULTATS, RESULTATS_COMMUN,
+                    squelettes_du_point, vers_metres, Video)
 
 SR = 16000                     # fréquence du son extrait (16 000 échantillons par seconde)
 SEUIL_FIABLE = 0.9
@@ -64,8 +65,7 @@ points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json'
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
 H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
 Ts, Ss = np.load(RESULTATS_COMMUN / '03_ressemblance.npy')          # ressemblance avec la caméra principale (script 03)
-dossier_sq = RESULTATS_COMMUN / '06_squelettes'
-nums = [n for n in points_a_traiter(tous_passages) if (dossier_sq / f'point_{n:03d}.npz').exists()]
+nums = [n for n in points_a_traiter(tous_passages) if a_des_squelettes(n, tous_passages)]
 
 
 def vitesse_poignet(kp):
@@ -169,8 +169,7 @@ def placer(sigs, ecarts):
 
 
 def charger(num):
-    d = np.load(dossier_sq / f'point_{num:03d}.npz')
-    return d['t'], d['kp'], d['passage'], [p for p in tous_passages if p['point'] == num]
+    return (*squelettes_du_point(num, tous_passages), [p for p in tous_passages if p['point'] == num])
 
 
 # 1) côté de départ : chaque point vote (serveur = poignet droit au-dessus de la tête au début du point)

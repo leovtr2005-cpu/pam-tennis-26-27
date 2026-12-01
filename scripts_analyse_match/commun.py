@@ -121,6 +121,39 @@ else:
 RESULTATS_COMMUN.mkdir(parents=True, exist_ok=True)
 RESULTATS.mkdir(parents=True, exist_ok=True)
 
+# ------------------------------------------------------------------ squelettes (script 06)
+# Match sans sous-dossiers (Djokovic–Alcaraz) : un fichier PAR POINT, 06_squelettes/point_XXX.npz (passages du point).
+# Match à sous-dossiers : un fichier PAR PASSAGE, 06_squelettes/passage_XXX.npz, pour TOUS les passages du 03
+# (le 06 n'a alors pas besoin du MCP) ; les squelettes d'un point = ceux de ses passages, mis bout à bout.
+# Les scripts passent par squelettes_du_point() et a_des_squelettes(), qui marchent dans les deux cas.
+DOSSIER_SQUELETTES = RESULTATS_COMMUN / '06_squelettes'
+PAR_PASSAGE = bool(REGLAGE.get('SOUS_DOSSIERS'))
+
+
+def fichier_squelettes(passage=None, point=None):
+    """Chemin du fichier de squelettes d'un passage (rangement par passage) ou d'un point (rangement par point)."""
+    return DOSSIER_SQUELETTES / (f'passage_{passage:03d}.npz' if passage is not None else f'point_{point:03d}.npz')
+
+
+def a_des_squelettes(num, passages):
+    """Le point num a-t-il ses squelettes ? (passages = liste du script 04, qui dit quels passages sont à lui)"""
+    if not PAR_PASSAGE:
+        return fichier_squelettes(point=num).exists()
+    siens = [p for p in passages if p['point'] == num]
+    return bool(siens) and all(fichier_squelettes(passage=p['passage']).exists() for p in siens)
+
+
+def squelettes_du_point(num, passages):
+    """Squelettes du point num : (t, kp, passage) = temps (s), squelettes (images x 2 joueurs x 17 x 3), passage
+    de chaque image. Rangement par passage : les passages du point (script 04) sont mis bout à bout, dans l'ordre."""
+    if not PAR_PASSAGE:
+        d = np.load(fichier_squelettes(point=num))
+        return d['t'], d['kp'], d['passage']
+    morceaux = [np.load(fichier_squelettes(passage=p['passage']))
+                for p in sorted((p for p in passages if p['point'] == num), key=lambda p: p['debut'])]
+    return (np.concatenate([d['t'] for d in morceaux]), np.concatenate([d['kp'] for d in morceaux]),
+            np.concatenate([d['passage'] for d in morceaux]))
+
 # ------------------------------------------------------------------ ce qu'on traite
 # TOUT LE MATCH (par défaut) :  MORCEAUX = None  et  POINTS = None
 # TEST RAPIDE sur le point 18 : MORCEAUX = [0]   et  POINTS = [18]   (vidéo en un seul fichier : match_000.mp4)

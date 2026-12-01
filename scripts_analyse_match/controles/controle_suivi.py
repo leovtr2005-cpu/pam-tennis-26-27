@@ -37,7 +37,8 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))       # pour trouver commun.py
-from commun import points_a_traiter, RESULTATS, RESULTATS_COMMUN, vers_metres, Video
+from commun import (a_des_squelettes, points_a_traiter, RESULTATS, RESULTATS_COMMUN, squelettes_du_point,
+                    vers_metres, Video)
 
 H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
 passages = json.load(open(RESULTATS / '04_passages_points.json'))
@@ -76,6 +77,7 @@ def bord_du_court(kp):
 
 
 def charger(dossier, n):
+    """Anciens squelettes mis de côté (06_squelettes_avant_b/, rangés par point), ou None."""
     f = dossier / f'point_{n:03d}.npz'
     return np.load(f) if f.exists() else None
 
@@ -83,14 +85,14 @@ def charger(dossier, n):
 # 1) le tableau
 BARRIERE = '--barriere' in sys.argv
 demandes = [int(a) for a in sys.argv[1:] if a != '--barriere']
-tous = sorted(int(f.stem[-3:]) for f in (RESULTATS_COMMUN / '06_squelettes').glob('point_*.npz'))
+tous = [n for n in points_a_traiter(passages) if a_des_squelettes(n, passages)]
 points = [n for n in tous if not demandes or n in demandes]
 vus_min = {}
 print('point : % des images « au bord du court », joueur du bas / du haut (avant -> après correction si connu)'
       ' · % d images avec squelette')
 bilan = {}
 for n in points:
-    d = charger(RESULTATS_COMMUN / '06_squelettes', n)
+    d = dict(zip(('t', 'kp'), squelettes_du_point(n, passages)))
     apres = [bord_du_court(d['kp'][:, c]) for c in (0, 1)]
     vus = [np.isfinite(d['kp'][:, c, 0, 0]).mean() for c in (0, 1)]
     a = charger(AVANT, n)
@@ -133,8 +135,7 @@ if not a_montrer:
 video = Video()
 cases = []
 for n in a_montrer:
-    d = charger(RESULTATS_COMMUN / '06_squelettes', n)
-    T, KP = d['t'], d['kp']
+    T, KP, _ = squelettes_du_point(n, passages)
     p = max([p for p in passages if p['point'] == n], key=lambda p: p['fin'] - p['debut'])
     j = int(np.argmin(np.abs(T - (p['debut'] + p['fin']) / 2)))         # image au milieu du plus long passage
     im = video.image(float(T[j]))

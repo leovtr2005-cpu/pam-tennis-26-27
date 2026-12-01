@@ -19,7 +19,9 @@ Pour chaque image :
 
 Durée : environ 0,15 s par image sans carte graphique : ≈ 5 min pour un point long comme le 18,
 ≈ 2 h 30 à 3 h 30 pour tout le match. On peut arrêter et relancer : les points déjà faits sont sautés.
-Résultat : resultats/06_squelettes/point_XXX.npz (un fichier par point)
+Rangement (voir commun.py) : par POINT pour un match sans sous-dossiers (passages du point, d'après le 04) ;
+par PASSAGE pour un match à sous-dossiers (TOUS les passages du 03 : pas besoin du MCP).
+Résultat : resultats/<match>/06_squelettes/point_XXX.npz, ou resultats/<match>/commun/06_squelettes/passage_XXX.npz
   t (instants) · kp (images, 2 joueurs [0 = proche, 1 = fond], 17 articulations, [x, y, confiance]) · passage
 """
 import json
@@ -29,10 +31,14 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
-from commun import points_a_traiter, RESULTATS, RESULTATS_COMMUN, vers_metres, Video
+from commun import (DOSSIER_SQUELETTES, fichier_squelettes, PAR_PASSAGE, points_a_traiter, RESULTATS,
+                    RESULTATS_COMMUN, vers_metres, Video)
 
 H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
-tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
+if PAR_PASSAGE:                                    # tous les passages du 03 (pas de MCP)
+    tous_passages = json.load(open(RESULTATS_COMMUN / '03_passages.json'))
+else:                                             # les passages attribués à un point (script 04)
+    tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
 video = Video()
 
 # --- bandes de l'image où peuvent se trouver les pieds de chaque joueur (mètres -> pixels avec H inverse)
@@ -122,14 +128,18 @@ def squelettes_point(passages):
     return np.array(T), np.array(KP), np.array(PAS)
 
 
-dossier = RESULTATS_COMMUN / '06_squelettes'
-dossier.mkdir(exist_ok=True)
-a_faire = [n for n in points_a_traiter(tous_passages) if not (dossier / f'point_{n:03d}.npz').exists()]
-print(f'{len(a_faire)} point(s) à traiter')
+DOSSIER_SQUELETTES.mkdir(exist_ok=True)
+if PAR_PASSAGE:          # un fichier par passage du 03
+    a_faire = [('passage', p['passage'], [p]) for p in tous_passages
+               if not fichier_squelettes(passage=p['passage']).exists()]
+else:                    # un fichier par point (passages du point d'après le 04)
+    a_faire = [('point', n, [p for p in tous_passages if p['point'] == n]) for n in points_a_traiter(tous_passages)
+               if not fichier_squelettes(point=n).exists()]
+print(f"{len(a_faire)} {'passage' if PAR_PASSAGE else 'point'}(s) à traiter")
 t0 = time.time()
-for k, num in enumerate(a_faire, 1):
-    T, KP, PAS = squelettes_point([p for p in tous_passages if p['point'] == num])
-    np.savez_compressed(dossier / f'point_{num:03d}.npz', t=T, kp=KP, passage=PAS)
+for k, (quoi, num, siens) in enumerate(a_faire, 1):
+    T, KP, PAS = squelettes_point(siens)
+    np.savez_compressed(fichier_squelettes(**{quoi: num}), t=T, kp=KP, passage=PAS)
     reste = (time.time() - t0) / k * (len(a_faire) - k) / 60
-    print(f'point {num} : {len(T)} images, squelette trouvé {np.mean(np.isfinite(KP[:, 0, 0, 0])):.0%} (proche) / '
+    print(f'{quoi} {num} : {len(T)} images, squelette trouvé {np.mean(np.isfinite(KP[:, 0, 0, 0])):.0%} (proche) / '
           f'{np.mean(np.isfinite(KP[:, 1, 0, 0])):.0%} (fond) — {k}/{len(a_faire)}, reste environ {reste:.0f} min')
