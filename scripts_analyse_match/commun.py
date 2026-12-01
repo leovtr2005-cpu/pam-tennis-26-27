@@ -49,6 +49,7 @@ MATCHS = {
             67: "passage commencé après le service (attribué par position) ; coup 3 placé sur l'arbitre de chaise",
             79: "décalage des étiquettes détecté par désaccord IA/MCP (8/14), confirmé par inversions coup droit/revers",
             156: "décalage des étiquettes détecté par désaccord IA/MCP (6/13), confirmé par inversions coup droit/revers",
+            223: "impacts décalés dans les deux sens (6 sur 8 vérifiées à l'œil, voir impact_reel.csv)",
         },
         # script 09b : frappes retirées SEULES après contrôle à l'oeil (le reste du point est gardé), avec la raison
         FRAPPES_ECARTEES={

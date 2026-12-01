@@ -75,12 +75,31 @@ Ces commandes sont écrites pour un Mac avec Homebrew. Le LISEZMOI est écrit po
 ## Résultats clés (match entier)
 | Mesure | Résultat |
 |---|---|
-| Frappes dans le dataset | **1 189**, sur 224 points, soit 82,5 % des 1 441 coups du MCP ; 228 marquées `a_verifier` (raison dans `raison_a_verifier`) |
+| Frappes dans le dataset | **1 181**, sur 223 points, soit 82,0 % des 1 441 coups du MCP ; 241 marquées `a_verifier` (raison dans `raison_a_verifier`) |
 | Précision de l'instant d'impact, mesurée à la main sur les points 18 et 185 | **34/47** frappes à ±1 image (0,04 s), contre 16/47 avant le recalage sur le son |
 | Contrôle visuel des étiquettes (30 frappes tirées au hasard, graine 2026) | **30/30** joueurs justes, **30/30** types de coup justes (une de ces frappes, 156_10, n'est plus dans le dataset : son point a été écarté) |
-| Classification du type de coup (4 classes, fenêtre de 26 images) | **91,8 %** d'exactitude (base naïve (toujours Coup droit) : 33,8 %), **84,2 %** en exactitude équilibrée (balanced accuracy) (base naïve : 25,0 %) |
+| Classification du type de coup (4 classes, fenêtre de 26 images) | **91,4 %** d'exactitude (base naïve (toujours Coup droit) : 33,8 %), **82,0 %** en exactitude équilibrée (balanced accuracy) (base naïve : 25,0 %) |
 
 Les détails de la classification sont dans `scripts_analyse_match/resultats/ao2025_qf_djokovic_alcaraz/11_classification/rapport.txt`.
+
+## Limites connues
+- **Instants d'impact décalés.** Le 07 place l'impact sur le « pop » de la raquette le plus proche du pic de
+  vitesse du poignet ; il se trompe parfois de pop (rebond, bruit). Sur les points 18 et 185, mesurés image par
+  image, 34 frappes sur 47 sont à ±1 image. Mais sur un échantillon de 20 frappes signalées « écart anormal »
+  (graine 2026), 6 des 16 mesurables (≈ 40 %) sont décalées de plus de 2 images : sur les 156 frappes « écart
+  anormal », cela ferait **entre 25 et 95 frappes** décalées. Elles restent en `a_verifier`. Prendre le pic de
+  vitesse du poignet à la place ne corrige que 2 des 6 cas : ce n'est donc pas une correction automatique fiable.
+  Le point 223, décalé dans les deux sens, a été écarté.
+- **Squelette et plan caméra.** Le squelette peut sauter sur une autre personne (arbitre de chaise), manquer à
+  l'impact, ou manquer au début d'un 1er service (le plan large n'arrive qu'au dernier moment) ; la fenêtre de
+  26 images peut aussi passer sur un autre plan (gros plan, logo). Ces frappes sont en `a_verifier`. Si l'image de
+  l'impact elle-même n'est pas filmée par la caméra principale (9 frappes), leurs positions en mètres sont vides.
+  Le clip zoom a un cadre mobile qui suit le joueur ; il reste mauvais quand la fenêtre change de plan.
+- **Cadrages multiples (découvert sur le 2e match, Sinner–Zverev).** Le pipeline suppose une caméra principale
+  au cadrage FIXE : une seule image de référence (03) et une seule calibration (05). Sur la finale Sinner–Zverev,
+  la caméra principale change de cadrage d'un point à l'autre : le 03 rate ces échanges (30 points sur 190) et une
+  calibration unique se tromperait de 1 à 3 m sur eux. Il faudra un 03 à plusieurs cadrages et une calibration par
+  cadrage. Le match 1 n'est presque pas touché (2 points manquants sur 12 pourraient s'expliquer ainsi).
 
 ## Ce qui n'est pas dans ce dépôt
 Ces fichiers sont trop lourds pour git et sont exclus par `.gitignore` :

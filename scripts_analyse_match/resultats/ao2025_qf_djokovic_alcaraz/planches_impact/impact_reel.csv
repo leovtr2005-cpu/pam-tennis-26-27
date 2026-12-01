@@ -49,3 +49,7 @@ frappe_185_20;Alcaraz;Revers;16;218326;16;218326;probable
 frappe_185_21;Djokovic;Revers;16;218355;16;218355;probable
 frappe_185_22;Alcaraz;Revers;16;218383;16;218383;probable
 frappe_185_23;Djokovic;Coup droit;16;218414;16;218414;probable
+frappe_223_04;Djokovic;Revers;16;270076;21;270081;sûr (balle contre le cordage à l'image 21, repart à la 22) ; point 223 écarté
+frappe_235_04;Djokovic;Revers;16;285127;22;285133;échantillon écart anormal, graine 2026 (balle contre la raquette à l'image 22)
+frappe_058_04;Alcaraz;Coup droit;16;64288;19;64291;échantillon écart anormal, graine 2026 (probable : bras en avant aux images 19-20, balle peu visible)
+frappe_226_05;Djokovic;Revers;16;273320;;;échantillon écart anormal, graine 2026 ; contact APRÈS l'image 26 (au moins +11 images, hors du clip) : valeur non sûre, non notée

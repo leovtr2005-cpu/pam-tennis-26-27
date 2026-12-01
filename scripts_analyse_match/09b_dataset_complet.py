@@ -11,7 +11,7 @@ Version enrichie du script 09 (qui reste utilisable tel quel). Pour chaque frapp
     l'impact est la 16e image (indice 15) :
       clips_bruts/    1920x1080, avec le son, sans dessin
       clips_annotes/  1920x1080, avec le son, squelette du frappeur + identifiant, joueur, coup, IMPACT
-      clips_zoom/     256x256 sur le frappeur, cadre fixe, sans dessin ni son
+      clips_zoom/     256x256 sur le frappeur, cadre mobile qui le suit (2 x sa taille), sans dessin ni son
       images_impact/  l'image de l'impact : plan entier, zoom, zoom avec squelette
   - keypoints.npz (fenêtre de 26 images, frappeur) et keypoints_long.npz (61 images, de -30 à +30,
     frappeur ET adversaire) ;
@@ -25,6 +25,11 @@ pas signalée : joueur en gros plan (taille > 350 px : ce n'est pas la caméra p
 > 80 tronc/s, frappeur hors de x = -2..13 m, frappeur et adversaire du même côté du filet, serveur DANS le court
 (1 m < y < 22,77 m). La colonne raison_a_verifier dit pourquoi, pour TOUTES les frappes a_verifier (y compris
 celles signalées par le 07 : écart anormal avec la frappe voisine, ou signal du poignet faible).
+CONTRÔLE DE QUALITÉ (retours de l'encadrant) : a_verifier = oui aussi si le squelette saute sur une autre personne
+(arbitre, ramasseur), s'il manque 5 articulations ou plus à l'impact, si 10 images ou plus de la fenêtre n'ont pas de
+squelette, ou si la fenêtre change de plan caméra. Si l'IMAGE DE L'IMPACT elle-même n'est pas filmée par la caméra
+principale (gros plan, autre caméra, logo), les positions en mètres sont VIDÉES : une case vide vaut mieux qu'une
+position fausse.
 DÉSACCORD IA/MCP : si la prédiction du script 11 (validation croisée par point) diffère de l'étiquette MCP sur plus
 de 40 % des frappes d'un point (au moins 4), tout le point passe en a_verifier (étiquettes sans doute décalées).
 Le 09b lit les prédictions du DERNIER 11 : enchaîner 09b -> 11 -> 09b -> 11 (chaine_match_complet.sh le fait).
@@ -64,11 +69,34 @@ X_MIN, X_MAX = -2.0, 13.0        # position latérale possible du frappeur (m)
 SERVICE_Y = (1.0, LONGUEUR - 1.0)  # serveur à plus d'1 m à l'intérieur du court : impossible
 # frappes au delà desquelles le 07 juge un écart anormal (mêmes valeurs que le 07, étape 4c)
 ECART_MIN, ECART_MAX, ECART_MIN_RETOUR, SEUIL_FIABLE = 0.6, 2.0, 0.3, 0.9
+# contrôle de qualité des squelettes et du plan (retours de l'encadrant) : au-delà, a_verifier = oui
+ARTICULATIONS_MAX = 5            # articulations manquantes à l'impact (17 = pas de squelette du tout)
+IMAGES_SANS_SQ_MAX = 10          # images de la fenêtre (26) sans squelette du frappeur
+MARGE_06 = (0.5, 0.3)            # le 06 lit chaque passage de debut - 0,5 s à fin + 0,3 s : au-delà, autre plan
+RESSEMBLANCE_MIN = 0.5           # image de l'impact comparée au court vide du 05 : en dessous, autre plan caméra
+                                 # (mesuré sur le match 1 : 0,00 à 0,33 pour un autre plan, 0,62 à 0,99 sinon)
+# clip zoom : cadre MOBILE qui suit le frappeur (un cadre fixe sur 26 images devenait énorme dès qu'il courait)
+CADRE_ZOOM = 2.0                 # côté du cadre = 2 x la taille du joueur
+LISSAGE_ZOOM = 3                 # centre du cadre lissé sur 7 images (± 3) : le cadre suit sans trembler
+SAUT_TAILLES, SAUT_PX = 2.5, 40  # squelette à plus de 2,5 tailles + 40 px de sa position à l'impact : il a sauté
+                                 # sur une autre personne (arbitre de chaise, ramasseur) -> image ignorée pour le cadre
 
 video = Video()
 points = {p['point']: p for p in json.load(open(RESULTATS / '02_points_mcp.json', encoding='utf-8'))}
 tous_passages = json.load(open(RESULTATS / '04_passages_points.json'))
 H = np.array(json.load(open(RESULTATS_COMMUN / '05_homographie.json'))['H_pixel_vers_metres'])
+
+
+def vignette(img):
+    """Image -> vignette 64x36 en niveaux de gris, de moyenne 0 et de longueur 1 (comme le script 03) : le produit
+    scalaire de deux vignettes est leur ressemblance (1 = identiques)."""
+    g = cv2.resize(cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (192, 108), interpolation=cv2.INTER_AREA),
+                   (64, 36), interpolation=cv2.INTER_AREA).astype(np.float32).ravel()
+    g -= g.mean()
+    return g / max(np.linalg.norm(g), 1e-6)
+
+
+REF_CAMERA = vignette(cv2.imread(str(RESULTATS_COMMUN / '05_court_vide.jpg')))     # caméra principale (script 05)
 toutes = list(csv.DictReader(open(RESULTATS / '07_frappes.csv', encoding='utf-8-sig'), delimiter=';'))
 toutes = [f for f in toutes if POINTS is None or int(f['point']) in POINTS]
 # frappes écartées SEULES après contrôle à l'oeil (le reste de leur point est gardé), avec la raison
@@ -137,7 +165,8 @@ COLONNES = [
     # position
     (A, 'x_m', 'position', 'm', 'position latérale du frappeur : médiane du milieu des chevilles sur les images -15 à -5 '
      "(avant l'impact, pieds au sol), convertie avec l'homographie ; 0 = couloir de gauche de l'image ; si ces images "
-     "n'ont pas de squelette : repli sur les images disponibles de -30 à -1 (voir position_images)",
+     "n'ont pas de squelette : repli sur les images disponibles de -30 à -1 (voir position_images) ; VIDE si l'image "
+     "de l'impact n'est pas filmée par la caméra principale (toutes les colonnes de position sont alors vides)",
      'moyen (± quelques dizaines de cm au fond)'),
     (A, 'y_m', 'position', 'm', 'position en longueur, même calcul ; 0 = ligne de fond du bas, 23,77 = celle du haut', 'moyen'),
     (A, 'dist_ligne_fond_m', 'position', 'm', 'distance du frappeur à SA ligne de fond ; positive = derrière la ligne', 'moyen'),
@@ -158,14 +187,18 @@ COLONNES = [
      "autres frappes sont marquées a_verifier = oui ; non = point écarté du dataset (sauf avec GARDER_DOUTEUX)", 'moyen'),
     (A, 'a_verifier', 'fiabilite', 'oui/non', 'frappe suspecte, à contrôler sur video_squelette avant de s en servir : '
      "signalée par le script 07 (écart anormal avec la frappe voisine, ou signal du poignet faible) OU valeur "
-     "impossible (contrôle de vraisemblance du 09b) ; le pourquoi est dans raison_a_verifier",
+     "impossible (contrôle de vraisemblance du 09b) OU squelette / plan douteux (contrôle de qualité du 09b) ; le "
+     "pourquoi est dans raison_a_verifier",
      'moyen (repère des erreurs grossières, pas toutes)'),
     (A, 'raison_a_verifier', 'fiabilite', '', "pourquoi a_verifier = oui (vide sinon), raisons séparées par « + » (pas « ; », séparateur du CSV) : "
      "écart anormal avec le coup précédent / suivant (07) ; signal du poignet faible (07) ; gros plan (taille > "
      f"{TAILLE_MAX_PX} px) ; vitesse du poignet > {VITESSE_MAX} ; x hors de [{X_MIN:g} ; {X_MAX:g}] m ; frappeur et "
      f"adversaire du même côté du filet ; serveur dans le court ({SERVICE_Y[0]:g} m < y < {SERVICE_Y[1]:g} m) ; "
      f"pas de pop de raquette / frappeur à un endroit impossible (07) ; désaccord IA/MCP du point (prédiction du "
-     f"script 11 différente de l'étiquette sur plus de {SEUIL_DESACCORD:.0%} des frappes du point)", 'fiable'),
+     f"script 11 différente de l'étiquette sur plus de {SEUIL_DESACCORD:.0%} des frappes du point) ; squelette sur une "
+     f"autre personne ; pas de squelette / squelette incomplet à l'impact (au moins {ARTICULATIONS_MAX} articulations "
+     f"manquantes) ; au moins {IMAGES_SANS_SQ_MAX} images sans squelette sur 26 ; changement de plan dans la fenêtre du "
+     f"clip ; image de l'impact sur un autre plan caméra (positions vidées)", 'fiable'),
     (A, 'verifie_a_la_main', 'fiabilite', '', "contrôles faits à la main : « étiquette OK » (joueur et type de coup "
      "vérifiés, controle_etiquettes/liste_graine_2026.csv), « impact mesuré » (contact balle-raquette noté image par "
      "image, planches_impact/impact_reel.csv) ; vide = pas encore vérifiée, à compléter par l'équipe", ''),
@@ -180,7 +213,8 @@ COLONNES = [
     (A, 'photo_plan', 'fichiers', 'chemin', "image de l'impact, plan entier 1920x1080", ''),
     (A, 'video_brute', 'fichiers', 'chemin', 'clip 1920x1080, 26 images, avec le son, sans dessin', ''),
     (A, 'video_squelette', 'fichiers', 'chemin', 'même clip avec squelette du frappeur, identifiant, joueur, coup, IMPACT', ''),
-    (A, 'video_zoom', 'fichiers', 'chemin', 'clip 256x256 sur le frappeur, cadre fixe sur les 26 images (cadre_video_px), sans dessin', ''),
+    (A, 'video_zoom', 'fichiers', 'chemin', 'clip 256x256 sur le frappeur, cadre MOBILE qui le suit (2 x sa taille ; cadre_video_px = '
+     'son carré à l image de l impact), sans dessin', ''),
     # ---- details_techniques.csv : tout le reste (29 colonnes)
     (D, 'id', 'identification', '', 'même identifiant que dans annotations.csv', 'fiable'),
     (D, 'rang_coup', 'identification', '', 'rang du coup dans la liste MCP du point (un 1er service faute compte), en nombre : pour trier', 'fiable'),
@@ -224,9 +258,10 @@ COLONNES = [
     (D, 'cadre_photo_px', 'fichiers', 'px', 'x,y,côté du carré découpé dans l image 1920x1080 pour les photos '
      "zoomées : centré sur le frappeur à l'impact, 1,5 fois son squelette (point de la photo = (point de l image "
      '- (x, y)) x 256 / côté)', 'fiable'),
-    (D, 'cadre_video_px', 'fichiers', 'px', 'x,y,côté du carré FIXE découpé pour le clip zoom : contient le squelette '
-     'sur les 26 images (percentiles 5-95 % des articulations de confiance > 0,3), 1,5 fois plus grand ; un joueur '
-     'qui court y paraît donc plus petit', 'fiable'),
+    (D, 'cadre_video_px', 'fichiers', 'px', "x,y,côté du carré découpé pour le clip zoom À L'IMAGE DE L'IMPACT. Le "
+     'cadre est MOBILE : même côté sur les 26 images (2 x la taille du joueur), centre qui suit le milieu du '
+     'squelette, lissé sur 7 images ; les images où le squelette a sauté sur une autre personne sont ignorées',
+     'fiable'),
 ]
 
 OS = [(5, 7), (7, 9), (6, 8), (8, 10), (5, 6), (5, 11), (6, 12), (11, 12), (11, 13), (13, 15), (12, 14), (14, 16),
@@ -354,14 +389,31 @@ def carre(x0, y0, x1, y1):
     return x, y, cote
 
 
-def cadre_video(kp):
-    """Carré FIXE pour le clip zoom : contient le squelette sur les 26 images (articulations de confiance > 0,3).
-    Percentiles 5 % et 95 % plutôt que min et max : un point aberrant ne peut pas agrandir le carré."""
-    v = kp[kp[:, :, 2] > 0.3]
-    if len(v) == 0:                                     # aucun squelette : carré au centre de l'image
-        return 960 - 128, 540 - 128, 256
-    (x0, x1), (y0, y1) = np.percentile(v[:, 0], [5, 95]), np.percentile(v[:, 1], [5, 95])
-    return carre(x0, y0, x1, y1)
+def cadre_mobile(kp):
+    """Cadre MOBILE du clip zoom : un carré (x, y, côté) par image. Côté = CADRE_ZOOM x la taille du joueur
+    (hauteur médiane de son squelette), le même sur les 26 images ; centre = milieu du squelette, lissé sur
+    2 x LISSAGE_ZOOM + 1 images. Les images où le squelette a SAUTÉ sur une autre personne (à plus de SAUT_TAILLES
+    tailles + SAUT_PX px de sa position à l'impact) et celles sans squelette sont ignorées : leur centre est
+    interpolé entre les images voisines. Renvoie (liste des 26 carrés, nombre d'images où le squelette a sauté)."""
+    centres, tailles = np.full((len(kp), 2), np.nan), np.full(len(kp), np.nan)
+    for j, k in enumerate(kp):
+        v = k[k[:, 2] > 0.3]
+        if len(v) >= 5:
+            centres[j] = (v[:, :2].min(0) + v[:, :2].max(0)) / 2
+            tailles[j] = v[:, 1].max() - v[:, 1].min()
+    ok = np.isfinite(tailles)
+    if not ok.any():                                    # aucun squelette : carré au centre de l'image
+        return [(960 - 128, 540 - 128, 256)] * len(kp), 0
+    h = float(np.median(tailles[ok]))
+    ref = min(np.where(ok)[0], key=lambda j: abs(j - AVANT))                 # image avec squelette la plus proche de l'impact
+    loin = ok & (np.linalg.norm(centres - centres[ref], axis=1) > SAUT_TAILLES * h + SAUT_PX)
+    ok &= ~loin
+    idx = np.arange(len(kp))
+    c = np.column_stack([np.interp(idx, idx[ok], centres[ok, d]) for d in range(2)])   # trous comblés
+    lisse = np.array([c[max(0, j - LISSAGE_ZOOM):j + LISSAGE_ZOOM + 1].mean(0) for j in idx])
+    cote = int(min(1080, max(64, CADRE_ZOOM * h)))
+    return [(int(np.clip(cx - cote / 2, 0, 1920 - cote)), int(np.clip(cy - cote / 2, 0, 1080 - cote)), cote)
+            for cx, cy in lisse], int(loin.sum())
 
 
 def cadre_photo(kp, repli):
@@ -482,6 +534,17 @@ for f in frappes:
     p_f, images_pos_f = position_avant_impact(sq_f)
     p_a, images_pos_a = position_avant_impact(sq_a)
     p_avant, _ = position(sq_f[I - 30:I - 26 + 1])
+    # plan de la caméra : la fenêtre des clips sort-elle de ce que le 06 a lu (changement de plan) ? l'image de
+    # l'impact est-elle filmée par la caméra principale ? Sinon (gros plan, autre caméra, logo), le squelette n'est
+    # pas dans le repère du court : on VIDE les positions (une case vide vaut mieux qu'une position fausse)
+    siens = [p for p in tous_passages if p['point'] == num]
+    plan_coupe = not any(p['debut'] - MARGE_06[0] <= (n_imp - AVANT) / FPS and (n_imp + APRES) / FPS <= p['fin'] + MARGE_06[1]
+                         for p in siens)
+    img_impact = video.image(n_imp / FPS)
+    autre_plan = img_impact is None or float(vignette(img_impact) @ REF_CAMERA) < RESSEMBLANCE_MIN
+    if autre_plan:
+        p_f = p_a = p_avant = None
+        images_pos_f = images_pos_a = "aucune (image de l'impact sur un autre plan)"
     fond_f, centre_f = ligne_fond_et_centre(p_f, c)
     fond_a, _ = ligne_fond_et_centre(p_a, 1 - c)
     depl = np.linalg.norm(p_f - p_avant) if p_f is not None and p_avant is not None else None
@@ -537,13 +600,27 @@ for f in frappes:
     if num in desaccord:
         d, k = desaccord[num]
         raisons.append(f'désaccord IA/MCP du point : {d}/{k} ({d / k:.0%})')
+    # 4) qualité du squelette et du plan (retours de l'encadrant : photos / vidéos pas correctes)
+    avec_sq = np.isfinite(court[:, 0, 0])
+    manquantes = int((~(court[AVANT, :, 2] >= 0.3)).sum())
+    cadres, sauts = cadre_mobile(court)                                      # clip zoom : un carré par image
+    if sauts:
+        raisons.append(f'squelette sur une autre personne ({sauts} images)')
+    if manquantes == 17:
+        raisons.append("pas de squelette à l'impact")
+    elif manquantes >= ARTICULATIONS_MAX:
+        raisons.append(f"squelette incomplet à l'impact ({manquantes} articulations manquantes)")
+    if (~avec_sq).sum() >= IMAGES_SANS_SQ_MAX:
+        raisons.append(f'{int((~avec_sq).sum())} images sans squelette sur 26')
+    if autre_plan:
+        raisons.append("image de l'impact sur un autre plan caméra (positions vidées)")
+    elif plan_coupe:
+        raisons.append('changement de plan dans la fenêtre du clip')
     verifie = ' + '.join(x for x, ok in (('étiquette OK', ident in etiquette_ok),
                                           ('impact mesuré', ident in impact_mesure)) if ok)
 
     # qualité
-    avec_sq = np.isfinite(court[:, 0, 0])
     conf = court[avec_sq][:, :, 2].mean() if avec_sq.any() else None
-    manquantes = int((~(court[AVANT, :, 2] >= 0.3)).sum())
     ecart_son = pops[np.argmin(np.abs(pops - ti))] - ti if len(pops) else None
 
     # écarts avec les frappes voisines du même point (toutes celles placées par le 07)
@@ -552,7 +629,7 @@ for f in frappes:
     prec = ti - t_point[k_t - 1] if k_t > 0 else None
     suiv = t_point[k_t + 1] - ti if k_t + 1 < len(t_point) else None
 
-    x_v, y_v, cote_v = cadre_video(court)                                    # clip zoom : cadre fixe sur 26 images
+    x_v, y_v, cote_v = cadres[AVANT]                                         # clip zoom : son carré à l'impact
     x_p, y_p, cote_p = cadre_photo(court, (x_v, y_v, cote_v))                # photos : cadre centré à l'impact
     fichiers = {'photo_zoom': f"{DOSSIERS['images']}/{ident}_zoom.jpg",
                 'photo_zoom_squelette': f"{DOSSIERS['images']}/{ident}_zoom_squelette.jpg",
@@ -600,36 +677,44 @@ for f in frappes:
         'articulations_manquantes_nb': manquantes, 'images_squelette_manquantes_nb': int((~avec_sq).sum()),
         'cadre_photo_px': f'{x_p},{y_p},{cote_p}', 'cadre_video_px': f'{x_v},{y_v},{cote_v}'})
 
-    # ---- les 6 médias (sautés s'ils existent déjà)
-    if all((sortie / chemin).exists() for chemin in fichiers.values()):
+    # ---- les 6 médias : seuls ceux qui MANQUENT sont faits (on peut arrêter et relancer ; pour refaire un type de
+    #      média, par exemple les clips zoom, il suffit d'effacer son dossier)
+    manque = {nom for nom, chemin in fichiers.items() if not (sortie / chemin).exists()}
+    if not manque:
         continue
     t0 = (n_imp - AVANT) / FPS                                               # 1re image de la fenêtre
     images = [img for _, img in video.lire(t0, t0 + (AVANT + APRES + 1) / FPS)][:AVANT + APRES + 1]
     if len(images) < AVANT + APRES + 1:
         print(f'  attention : {ident} : seulement {len(images)} images lues, médias non créés')
         continue
-    zooms = [cv2.resize(im[y_v:y_v + cote_v, x_v:x_v + cote_v], (ZOOM, ZOOM), interpolation=cv2.INTER_CUBIC)
-             for im in images]                                               # clip zoom (cadre fixe)
+    if 'video_brute' in manque:
+        encoder(images, sortie / fichiers['video_brute'], t0)
+    if 'video_squelette' in manque:
+        annotees = []
+        for j, im in enumerate(images):
+            a = im.copy()
+            dessiner(a, court[j])
+            texte(a, f"{ident} - {cp['nom']} - {cp['type']}", (24, 50), (0, 255, 255))
+            texte(a, f'image {j + 1}/{len(images)}', (24, 1050), (255, 255, 255), 0.8)
+            if j == AVANT:
+                texte(a, 'IMPACT', (24, 110), ROUGE, 1.4)
+            annotees.append(a)
+        encoder(annotees, sortie / fichiers['video_squelette'], t0)
+    if 'video_zoom' in manque:                                               # clip zoom : cadre MOBILE, image par image
+        zooms = [cv2.resize(im[y:y + cote, x:x + cote], (ZOOM, ZOOM), interpolation=cv2.INTER_CUBIC)
+                 for im, (x, y, cote) in zip(images, cadres)]
+        encoder(zooms, sortie / fichiers['video_zoom'])
     photo = cv2.resize(images[AVANT][y_p:y_p + cote_p, x_p:x_p + cote_p], (ZOOM, ZOOM),
                        interpolation=cv2.INTER_CUBIC)                        # photo zoomée (cadre centré à l'impact)
-    annotees = []
-    for j, im in enumerate(images):
-        a = im.copy()
-        dessiner(a, court[j])
-        texte(a, f"{ident} - {cp['nom']} - {cp['type']}", (24, 50), (0, 255, 255))
-        texte(a, f'image {j + 1}/{len(images)}', (24, 1050), (255, 255, 255), 0.8)
-        if j == AVANT:
-            texte(a, 'IMPACT', (24, 110), ROUGE, 1.4)
-        annotees.append(a)
-    encoder(images, sortie / fichiers['video_brute'], t0)
-    encoder(annotees, sortie / fichiers['video_squelette'], t0)
-    encoder(zooms, sortie / fichiers['video_zoom'])
-    zoom_sq = photo.copy()
-    dessiner(zoom_sq, court[AVANT], ZOOM / cote_p, x_p, y_p, ep=1)
-    cv2.imwrite(str(sortie / fichiers['photo_plan']), images[AVANT], [cv2.IMWRITE_JPEG_QUALITY, 95])
-    cv2.imwrite(str(sortie / fichiers['photo_zoom']), photo, [cv2.IMWRITE_JPEG_QUALITY, 95])
-    cv2.imwrite(str(sortie / fichiers['photo_zoom_squelette']), zoom_sq, [cv2.IMWRITE_JPEG_QUALITY, 95])
-    print(f'  {ident} : 6 médias créés')
+    if 'photo_plan' in manque:
+        cv2.imwrite(str(sortie / fichiers['photo_plan']), images[AVANT], [cv2.IMWRITE_JPEG_QUALITY, 95])
+    if 'photo_zoom' in manque:
+        cv2.imwrite(str(sortie / fichiers['photo_zoom']), photo, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    if 'photo_zoom_squelette' in manque:
+        zoom_sq = photo.copy()
+        dessiner(zoom_sq, court[AVANT], ZOOM / cote_p, x_p, y_p, ep=1)
+        cv2.imwrite(str(sortie / fichiers['photo_zoom_squelette']), zoom_sq, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    print(f"  {ident} : {len(manque)} média(s) créé(s) ({', '.join(sorted(manque))})")
 
 if not lignes:
     raise SystemExit('Aucune frappe à mettre dans le dataset (vérifier 07_frappes.csv et GARDER_DOUTEUX).')
@@ -750,7 +835,7 @@ se retrouve dans les 2 fichiers CSV, dans le nom de tous les fichiers de la frap
 | `points.csv` | une ligne par point : score, serveur, gagnant, codes MCP, nombre de frappes placées |
 | `clips_bruts/` | `frappe_PPP_CC_brut.mp4` : 1920x1080, 25 images/s, avec le son, sans dessin |
 | `clips_annotes/` | `frappe_PPP_CC_annote.mp4` : même clip + squelette du frappeur, identifiant, joueur, coup, IMPACT |
-| `clips_zoom/` | `frappe_PPP_CC_zoom.mp4` : 256x256 sur le frappeur, cadre fixe, sans dessin ni son |
+| `clips_zoom/` | `frappe_PPP_CC_zoom.mp4` : 256x256 sur le frappeur, cadre mobile qui le suit, sans dessin ni son |
 | `images_impact/` | `_plan.jpg` (1920x1080), `_zoom.jpg` et `_zoom_squelette.jpg` (256x256) : l'image de l'impact |
 | `keypoints.npz` | `ids` (N), `keypoints` (N, 26, 17, 3) : squelette du frappeur sur la fenêtre des clips |
 | `keypoints_long.npz` | `ids`, `frappeur` et `adversaire` (N, 61, 17, 3), `temps` (N, 61) en s, `indice_impact` = 30 |
@@ -777,7 +862,8 @@ Le squelette d'indice j de `keypoints.npz` correspond donc à l'image j des clip
 15-16 chevilles (numéros impairs = côté gauche du joueur). **NaN** = pas de squelette sur cette image.
 Pour les images zoomées : point du zoom = (point de l'image - (x, y)) x 256 / côté, avec « x,y,côté » donné par
 `cadre_photo_px` pour les photos (carré centré sur le frappeur à l'impact) et par `cadre_video_px` pour le clip zoom
-(carré fixe qui couvre tout son trajet sur les 26 images ; un joueur qui court y paraît plus petit). Ces deux colonnes
+(carré à l'image de l'impact : le cadre du clip est mobile, il suit le joueur, donc ce carré ne vaut que pour
+l'image 16 du clip zoom). Ces deux colonnes
 sont dans `details_techniques.csv`.
 
 ## Repère du court (colonnes en mètres)
@@ -796,6 +882,12 @@ x de 0 à 10,97 m (0 = couloir de gauche de l'image), y de 0 (ligne de fond du b
   écart anormal avec leur voisine ou signal faible (script 07 : la frappe a pu être placée sur le mauvais geste,
   voire hors du clip), ou valeur impossible (gros plan, vitesse du poignet aberrante, joueur hors du court, les
   deux joueurs du même côté, serveur dans le court). La colonne `raison_a_verifier` dit pourquoi.
+  Sur un échantillon de 20 frappes « écart anormal » vérifiées à l'oeil, environ 40 % des mesurables ont un impact
+  décalé de plus de 2 images : ne pas se fier à l'image 16 des clips pour ces frappes.
+- **Squelette et plan caméra** : le squelette peut sauter sur une autre personne (arbitre de chaise), manquer à
+  l'impact (bras tendu, flou) ou manquer au début d'un 1er service (le plan large n'arrive qu'au dernier moment).
+  Ces frappes sont en `a_verifier`. Si l'image de l'impact n'est pas filmée par la caméra principale, les positions
+  en mètres sont vides.
 - **Labels** : les labels de coup viennent du MCP (saisis à la main par des bénévoles) ; c'est le script 07
   qui les associe aux instants. Un point « non fiable » peut avoir des frappes décalées.
   La colonne `verifie_a_la_main` (groupe fiabilité de `annotations.csv`) indique les contrôles déjà faits
