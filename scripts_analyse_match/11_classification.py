@@ -16,9 +16,9 @@ côté dans l'essai principal ; un essai à 5 classes la reprend).
 4. Comparaison à une base naïve (toujours la classe la plus fréquente de l'apprentissage).
 Essais : A et B (4 classes) ; B sans les frappes a_verifier ; B à 5 classes ; B appris sur un joueur et testé
 sur l'autre ; détail des erreurs des slices (slice CD / slice revers).
-5. Frappes à SQUELETTE FAUX exclues par défaut, de l'apprentissage ET de l'évaluation (EXCLURE_PAR_DEFAUT) :
-   « image de l'impact sur un autre plan » et « squelette sur une autre personne » (contrôle de qualité du 09b).
-   Elles restent dans le dataset, signalées ; une ligne du rapport donne le score SANS cette exclusion.
+5. Frappes à DÉFAUT VISIBLE exclues par défaut, de l'apprentissage ET de l'évaluation (EXCLURE_PAR_DEFAUT) : les
+   7 raisons du contrôle de qualité du 09b qui disent que le squelette ou l'image n'est pas exploitable (voir
+   EXCLURE). Elles restent dans le dataset, signalées ; une ligne du rapport donne le score SANS cette exclusion.
 Un seul découpage peut s'écarter de plusieurs points (surtout pour les slices) : les chiffres officiels sont la
 moyenne ± écart-type sur 10 graines, calculée par controles/stabilite_11.py avec les fonctions de ce script.
 
@@ -75,10 +75,18 @@ joueurs = np.array([a['joueur'] for a in ann])
 a_verif = np.array([a['a_verifier'] == 'oui' for a in ann])
 types = np.array([a['type_coup'] for a in ann])
 
-# frappes à SQUELETTE FAUX (contrôle de qualité du 09b) : le squelette n'est pas celui du frappeur (arbitre,
-# spectateur) ou l'image de l'impact n'est pas filmée par la caméra principale. Apprendre dessus = apprendre du
-# bruit : elles sont exclues de l'apprentissage ET de l'évaluation, mais restent dans le dataset (a_verifier).
-EXCLURE = ("image de l'impact sur un autre plan", 'squelette sur une autre personne')
+# frappes à DÉFAUT VISIBLE (contrôle de qualité du 09b) : squelette qui n'est pas celui du frappeur (arbitre,
+# spectateur), image qui n'est pas celle de la caméra principale, ou squelette absent / incomplet. Apprendre dessus =
+# apprendre du bruit : elles sont exclues de l'apprentissage ET de l'évaluation, mais restent dans le dataset
+# (a_verifier). Jusqu'au 2 décembre 2026 : les 2 premières raisons seulement (23 frappes) ; retours de l'encadrant :
+# les 7 (52 frappes après le recalage des temps du 06). Chaque texte est cherché DANS raison_a_verifier.
+EXCLURE = ("image de l'impact sur un autre plan",          # image de l'impact filmée par une autre caméra
+           'squelette sur une autre personne',             # le cadre du frappeur saute sur quelqu'un d'autre
+           'changement de plan dans la fenêtre du clip',   # la caméra change pendant les 26 images
+           "pas de squelette à l'impact",
+           "squelette incomplet à l'impact",
+           'images sans squelette sur 26',                 # 10 images ou plus sans squelette sur 26
+           'gros plan')                                    # joueur trop grand : pas la caméra principale
 EXCLURE_PAR_DEFAUT = True
 faux = np.array([any(r in a['raison_a_verifier'] for r in EXCLURE) for a in ann])
 exclues = faux if EXCLURE_PAR_DEFAUT else np.zeros(len(ann), dtype=bool)
@@ -154,9 +162,9 @@ def bilan(nom, y, pred, naif, scores=None):
 
 ecrire('ÉTAPE 11 – classification du type de coup (forêt aléatoire, validation croisée par point)')
 ecrire(f'{len(ann)} frappes dans le dataset, {len(set(points))} points')
-ecrire(f'{exclues.sum()} frappes à squelette faux exclues (apprentissage et évaluation) : « image de l impact sur un '
-       f'autre plan » ou « squelette sur une autre personne » ; elles restent dans le dataset, signalées'
-       if EXCLURE_PAR_DEFAUT else f'Frappes à squelette faux NON exclues (EXCLURE_PAR_DEFAUT = False) : {faux.sum()}')
+ecrire(f'{exclues.sum()} frappes à défaut visible exclues (apprentissage et évaluation) : ' + ' ; '.join(EXCLURE)
+       + ' ; elles restent dans le dataset, signalées'
+       if EXCLURE_PAR_DEFAUT else f'Frappes à défaut visible NON exclues (EXCLURE_PAR_DEFAUT = False) : {faux.sum()}')
 ecrire(f'Graine {GRAINE} (un seul découpage) ; moyenne ± écart-type sur 10 graines : stabilite.txt '
        f'(controles/stabilite_11.py)')
 ecrire()
@@ -169,7 +177,7 @@ bilan('Version A : squelette à l impact seul (34 nombres)', y_tout[m4][g4], pA[
 pB, nB, sB = validation(X_B[m4], y_tout[m4], points[m4], exclues[m4])
 bilan('Version B : fenêtre de 26 images (884 nombres)', y_tout[m4][g4], pB[g4], nB[g4], sB)
 p0, n0, s0 = validation(X_B[m4], y_tout[m4], points[m4], np.zeros(m4.sum(), dtype=bool))
-bilan('Pour comparaison, version B SANS exclure les frappes à squelette faux', y_tout[m4], p0, n0, s0)
+bilan('Pour comparaison, version B SANS exclure les frappes à défaut visible', y_tout[m4], p0, n0, s0)
 ecrire()
 
 # essai principal (B, 4 classes) : détail par classe et matrice de confusion
@@ -259,7 +267,7 @@ final = foret().fit(X_B[g], y_tout[g])
 modele_coups.sauver(final, sortie, {
     'appris_sur': {'match': MATCH, 'frappes': int(g.sum()), 'points': int(len(set(points[g]))),
                    'par_classe': {c: int((y_tout[g] == c).sum()) for c in CLASSES_4},
-                   'exclues': 'frappes à squelette faux (' + ' ; '.join(EXCLURE) + ')'},
+                   'exclues': 'frappes à défaut visible (' + ' ; '.join(EXCLURE) + ')'},
     'modele': f'forêt aléatoire, 300 arbres, classes équilibrées, graine {GRAINE}',
     'score_validation_croisee': 'voir stabilite.txt (moyenne ± écart-type sur 10 graines)'})
 print(f'modèle final sauvegardé : {g.sum()} frappes -> modele_coups.joblib + modele_coups.json')

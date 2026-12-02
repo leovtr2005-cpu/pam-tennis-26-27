@@ -1,0 +1,60 @@
+TABLEAU FINAL – match 1 Djokovic–Alcaraz (quart de finale, Open d'Australie 2025) – 2 décembre 2026
+Après les deux corrections du 2 décembre : (1) temps des squelettes du 06 recalés (ffmpeg doublait la 1re image des
+passages lus à partir d'une demi-image : squelettes en retard d'une image sur 146 passages sur 289, et de 12 images en
+avance sur le passage 0) ; (2) 52 frappes à défaut visible exclues de l'apprentissage du 11 (au lieu de 23).
+Colonne de droite : les mêmes mesures le 2 décembre au matin, avant ces deux corrections.
+
+                                                          FINAL                          avant (matin)
+DATASET
+  frappes / points                                        1 181 / 223                    1 181 / 223
+  % des coups du MCP                                      82,0 % (1 181 / 1 441)         82,0 %
+  a_verifier                                              242                            247
+    dont « écart anormal » avec un coup voisin            160                            154
+  exclues de l'apprentissage du 11 (défaut visible)       52 (dont 43 dans les 4 classes) 23
+
+IMPACT (contact lu image par image sur des planches)
+  points 18 et 185 : 47 frappes, à ±1 image               34/47                          34/47
+  échantillon « écart anormal » (2 frappes mesurables)    0/2 (−6 et −3)                 0/2 (−6 et −3)
+  20 impacts déplacés de ≥ 2 images par le recalage       17 mesurables : 9 mieux placés après, 7 pires, 1 équivalent
+  (graine 2026 ; « mieux / pire » = erreur qui change     ±1 image : 7/17 avant -> 3/17 après ; ±2 : 7/17 -> 6/17
+   de 2 images ou plus)                                   2 non mesurables, 1 non tranché (point 108 : placement
+                                                          décalé de deux coups, à revoir sur le point entier)
+
+CLASSIFICATION (forêt aléatoire, validation croisée par point, moyenne ± écart-type sur 10 graines ; 1 088 frappes)
+  B (fenêtre de 26 images) : exactitude / équilibrée      92,2 % ± 0,3 / 84,6 % ± 0,6    92,3 % ± 0,4 / 83,9 % ± 0,8
+  A (squelette à l'impact) : exactitude / équilibrée      87,5 % ± 0,4 / 77,6 % ± 0,5    88,9 % ± 0,3 / 79,8 % ± 0,7
+  appris Djokovic -> testé Alcaraz                        88,0 % ± 0,4 / 78,0 % ± 0,7    88,5 % ± 0,2 / 76,9 % ± 0,5
+  appris Alcaraz -> testé Djokovic                        91,9 % ± 0,4 / 84,6 % ± 1,2    92,3 % ± 0,4 / 83,5 % ± 0,7
+  base naïve (toujours « Coup droit »)                    34,4 % (374/1088) / 25,0 %
+  rappel par classe (B) : Service                         99,3 % ± 0,0
+                          Coup droit                      93,3 % ± 0,4
+                          Revers                          94,8 % ± 0,5
+                          Slice                           51,1 % ± 2,4                   47,7 % ± 2,8
+  matrice de confusion moyenne (B, 10 graines ; lignes = vraie classe, colonnes = prédite)
+                  Service  Coup droit  Revers  Slice
+    Service         267,0     1,0       1,0     0,0
+    Coup droit        0,1   348,9      19,4     5,6
+    Revers            0,0     9,0     346,1     9,9
+    Slice             0,0    23,3      15,8    40,9
+
+SANS MCP, SANS FUITE, MÊME MATCH (type prédit par le pli qui n'a pas vu le point ; pénalité choisie sur une moitié
+des points, mesurée sur l'autre : 1,25 et 1,0)
+  frappes retrouvées (même côté, ±0,12 s)                 74,9 %                         77,9 %
+  fausses frappes                                         38,8 %                         38,8 %
+  points au bon nombre de coups                           32,7 %                         30,9 %
+    ... et bon joueur à chaque coup                       31,4 %                         30,0 %
+  bon type parmi les frappes retrouvées                   93,9 % ± 0,4                   94,5 % ± 0,3
+  bon type sur tous les coups du MCP (4 classes)          71,6 % ± 0,3                   75,9 % ± 0,3
+
+SANS MCP, MATCH 2 Sinner–Zverev (finale ; modèle du match 1, aucun réglage ; 138 points, 906 coups au MCP)
+  coups trouvés                                           1 064                          1 059
+  points au bon nombre de coups                           21,0 %                         21,7 %
+    ... et bon joueur à chaque coup                       18,1 %                         18,1 %
+    ... et bon type à chaque coup                         13,0 %                         12,3 %
+  coups du MCP alignés (même côté)                        89,7 %                         89,4 %
+  bon type parmi les coups alignés (4 classes)            80,2 %                         82,1 %
+  bon type sur tous les coups du MCP (4 classes)          72,1 %                         73,6 %
+
+Sources : 11_classification/stabilite.txt ; sans_mcp/sans_fuite.json (controles/sans_fuite_sans_mcp.py) ;
+planches_impact/impact_reel.csv ; controle_impacts_deplaces/ ; ../ao2025_f_sinner_zverev/sans_mcp/14_comparaison.txt.
+Rappel par classe et matrice moyenne : fonction validation() du 11, graines 0 à 9, mêmes frappes exclues.

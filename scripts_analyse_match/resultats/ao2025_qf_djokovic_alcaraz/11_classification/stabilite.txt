@@ -1,15 +1,28 @@
 STABILITÉ du script 11 : moyenne ± écart-type sur 10 graines (0 à 9 : découpage par point et forêt)
-1181 frappes dans le dataset ; 23 à squelette faux (exclues dans la version officielle : « image de l impact sur un autre plan » ou « squelette sur une autre personne »)
+1181 frappes dans le dataset ; 52 à défaut visible (exclues dans la version officielle : image de l'impact sur un autre plan ; squelette sur une autre personne ; changement de plan dans la fenêtre du clip ; pas de squelette à l'impact ; squelette incomplet à l'impact ; images sans squelette sur 26 ; gros plan)
 
                                                  avec exclusion (officiel)  sans exclusion (comparaison)
-frappes (4 classes)                                                   1115                          1131
-A exactitude                                                   88.9 % ± 0.3                   88.9 % ± 0.4
-A exactitude équilibrée                                        79.8 % ± 0.7                   79.9 % ± 0.8
-A rappel du slice                                              39.8 % ± 2.6                   40.6 % ± 3.0
-B exactitude                                                   92.3 % ± 0.4                   91.8 % ± 0.3
-B exactitude équilibrée                                        83.9 % ± 0.8                   83.4 % ± 0.8
-B rappel du slice                                              47.7 % ± 2.8                   46.7 % ± 3.3
-Djokovic -> Alcaraz exactitude                                 88.5 % ± 0.2                   88.8 % ± 0.3
-Djokovic -> Alcaraz exactitude équilibrée                      76.9 % ± 0.5                   78.1 % ± 0.7
-Alcaraz -> Djokovic exactitude                                 92.3 % ± 0.4                   92.5 % ± 0.4
-Alcaraz -> Djokovic exactitude équilibrée                      83.5 % ± 0.7                   83.3 % ± 0.6
+frappes (4 classes)                                                   1088                          1131
+A exactitude                                                   87.5 % ± 0.4                   87.6 % ± 0.6
+A exactitude équilibrée                                        77.6 % ± 0.5                   77.7 % ± 0.7
+A rappel du slice                                              33.1 % ± 2.1                   34.4 % ± 2.4
+B exactitude                                                   92.2 % ± 0.3                   91.9 % ± 0.2
+B exactitude équilibrée                                        84.6 % ± 0.6                   84.4 % ± 0.4
+B rappel du slice                                              51.1 % ± 2.4                   51.3 % ± 2.1
+Djokovic -> Alcaraz exactitude                                 88.0 % ± 0.4                   87.8 % ± 0.3
+Djokovic -> Alcaraz exactitude équilibrée                      78.0 % ± 0.7                   77.7 % ± 0.6
+Alcaraz -> Djokovic exactitude                                 91.9 % ± 0.4                   91.9 % ± 0.5
+Alcaraz -> Djokovic exactitude équilibrée                      84.6 % ± 1.2                   83.9 % ± 0.9
+
+Version B, avec exclusion (1088 frappes) : rappel par classe (moyenne ± écart-type sur 10 graines)
+  Service       99.3 % ± 0.0
+  Coup droit    93.3 % ± 0.4
+  Revers        94.8 % ± 0.5
+  Slice         51.1 % ± 2.4
+Matrice de confusion MOYENNE sur 10 graines (lignes = vraie classe, colonnes = classe prédite) :
+                   Service  Coup droit      Revers       Slice
+  Service            267.0         1.0         1.0         0.0
+  Coup droit           0.1       348.9        19.4         5.6
+  Revers               0.0         9.0       346.1         9.9
+  Slice                0.0        23.3        15.8        40.9
+Base naïve (classe la plus fréquente de l apprentissage) : exactitude 34.38 % ± 0.00 ; exactitude équilibrée 25.00 %

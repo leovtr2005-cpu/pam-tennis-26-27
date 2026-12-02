@@ -35,7 +35,10 @@ d'environnement `PAM_MATCH` (par défaut : ce match).
 | `13_appliquer_modele.py` | Mode sans MCP : donner un type de coup à chaque frappe du 12, avec le modèle du 11 (sans réapprendre) | 06, 12, modèle du 11 | `sans_mcp/13_coups_auto.csv` |
 | `14_comparer_sans_mcp.py` | Mesurer le mode sans MCP : comparaison au MCP (et au dataset s'il existe) | 02, 04, 13 (+ 07, 09b) | `sans_mcp/14_comparaison.txt` |
 | `controles/controle_suivi.py` | Vérifier que le 06 suit bien les joueurs, et pas l'arbitre de chaise | 04, 05, 06 | tableau à l'écran, `controle_suivi_06.jpg` |
-| `controles/empreintes.py` | Vérifier que rien n'a bougé : empreintes des 17 résultats clés d'un match ; `--ecrire FICHIER` écrit une nouvelle référence, `--comparer FICHIER` compare (code 1 si une ligne diffère). Référence actuelle du match 1 : `empreintes_apres_exclusion_11.txt` | 02 à 11, 09c | empreintes à l'écran ou fichier de référence |
+| `controles/empreintes.py` | Vérifier que rien n'a bougé : empreintes des 17 résultats clés d'un match ; `--ecrire FICHIER` écrit une nouvelle référence, `--comparer FICHIER` compare (code 1 si une ligne diffère). Référence actuelle du match 1 : `empreintes_apres_exclusion_52.txt` | 02 à 11, 09c | empreintes à l'écran ou fichier de référence |
+| `controles/recaler_temps_06.py` | Correction faite une fois par match (2 décembre 2026) : recaler les temps des squelettes déjà calculés par le 06 (doublon de ffmpeg), avec une sauvegarde, sans relancer le 06 | 06 | `06_squelettes/` recalé, `06_squelettes_avant_recalage/` |
+| `controles/verif_recalage.py` | Vérifier que les squelettes sont sur la bonne image : YOLO relancé sur des clips tirés au hasard, décalage attendu = 0 | 06, 09b (match 1) ou 12 (match 2) | décalage par clip à l'écran, fichier json |
+| `controles/sans_fuite_sans_mcp.py` | Mesurer le mode sans MCP sur le match 1 sans fuite d'information (type prédit par le pli du 11 qui n'a pas vu le point, pénalité choisie sur une moitié des points) | 11, 12, 13, 14 | `sans_mcp/sans_fuite.json` |
 | `controles/chaine_match_complet.sh` | Enchaîner, sur tout le match : fin du 06 → contrôle du suivi (barrière) → 07 → 09b → 09c | – | `log_chaine_match_complet.txt` |
 
 `commun.py` regroupe les réglages partagés par tous les scripts : points à traiter, main de chaque joueur,
@@ -79,12 +82,15 @@ Ces commandes sont écrites pour un Mac avec Homebrew. Le LISEZMOI est écrit po
 ## Résultats clés (match entier)
 | Mesure | Résultat |
 |---|---|
-| Frappes dans le dataset | **1 181**, sur 223 points, soit 82,0 % des 1 441 coups du MCP ; 247 marquées `a_verifier` (raison dans `raison_a_verifier`) |
+| Frappes dans le dataset | **1 181**, sur 223 points, soit 82,0 % des 1 441 coups du MCP ; 242 marquées `a_verifier` (raison dans `raison_a_verifier`), dont 160 pour un écart anormal avec un coup voisin |
 | Précision de l'instant d'impact, mesurée à la main sur les points 18 et 185 | **34/47** frappes à ±1 image (0,04 s), contre 16/47 avant le recalage sur le son |
 | Contrôle visuel des étiquettes (30 frappes tirées au hasard, graine 2026) | **30/30** joueurs justes, **30/30** types de coup justes (une de ces frappes, 156_10, n'est plus dans le dataset : son point a été écarté) |
-| Classification du type de coup (4 classes, fenêtre de 26 images, version B) | **92,3 % ± 0,4** d'exactitude (base naïve (toujours Coup droit) : 33,7 %), **83,9 % ± 0,8** en exactitude équilibrée (balanced accuracy) (base naïve : 25,0 %) ; slices reconnus : 47,7 % ± 2,8 |
-| Classification sur le squelette à l'impact seul (version A) | **88,9 % ± 0,3** d'exactitude, **79,8 % ± 0,7** en exactitude équilibrée ; slices reconnus : 39,8 % ± 2,6 |
-| Classification apprise sur un joueur, testée sur l'autre (version B) | Djokovic → Alcaraz : **88,5 % ± 0,2** (équilibrée 76,9 % ± 0,5) ; Alcaraz → Djokovic : **92,3 % ± 0,4** (équilibrée 83,5 % ± 0,7) |
+| Classification du type de coup (4 classes, fenêtre de 26 images, version B) | **92,2 % ± 0,3** d'exactitude (base naïve (toujours Coup droit) : 34,4 %, soit 374/1088), **84,6 % ± 0,6** en exactitude équilibrée (balanced accuracy) (base naïve : 25,0 %) ; rappel par classe : service 99,3 %, coup droit 93,3 %, revers 94,8 %, slice 51,1 % ± 2,4 |
+| Classification sur le squelette à l'impact seul (version A) | **87,5 % ± 0,4** d'exactitude, **77,6 % ± 0,5** en exactitude équilibrée ; slices reconnus : 33,1 % ± 2,1 |
+| Classification apprise sur un joueur, testée sur l'autre (version B) | Djokovic → Alcaraz : **88,0 % ± 0,4** (équilibrée 78,0 % ± 0,7) ; Alcaraz → Djokovic : **91,9 % ± 0,4** (équilibrée 84,6 % ± 1,2) |
+
+Tableau complet (pour le rapport), avec la matrice de confusion moyenne et les valeurs d'avant les corrections du
+2 décembre : `scripts_analyse_match/resultats/ao2025_qf_djokovic_alcaraz/tableau_final.txt`.
 
 Les scores de classification sont des **moyennes ± écarts-types sur 10 découpages** de la validation croisée (graines
 0 à 9 pour le découpage par point et pour la forêt aléatoire) : un seul découpage peut s'écarter de plusieurs points,
@@ -93,10 +99,19 @@ chaîne après le 11), qui réutilise les fonctions du 11 :
 `scripts_analyse_match/resultats/ao2025_qf_djokovic_alcaraz/11_classification/stabilite.txt`. Le rapport détaillé du
 11 (`rapport.txt`, même dossier) est fait avec un seul découpage (graine 0).
 
-Les **23 frappes à squelette faux** (« image de l'impact sur un autre plan » ou « squelette sur une autre personne »)
-sont **exclues de l'apprentissage et de l'évaluation** : elles restent dans le dataset, signalées. Sans cette
-exclusion, la version B fait 91,8 % ± 0,3 (équilibrée 83,4 % ± 0,8) : l'exclusion ne fait pas baisser le score, sauf
-**Djokovic → Alcaraz en exactitude équilibrée : 76,9 % au lieu de 78,1 % (−1,2 point, environ 2 écarts-types)**.
+Les **52 frappes à défaut visible** sont **exclues de l'apprentissage et de l'évaluation** (43 dans les 4 classes) :
+squelette sur une autre personne (18), changement de plan dans la fenêtre du clip (15), 10 images ou plus sans
+squelette (10), gros plan (8), image de l'impact sur un autre plan (6), squelette incomplet à l'impact (6) ; une
+frappe peut avoir plusieurs raisons. Elles restent dans le dataset, signalées. Sans cette exclusion, la version B fait
+91,9 % ± 0,2 (équilibrée 84,4 % ± 0,4) : l'exclusion change très peu le score.
+
+**Défaut corrigé le 2 décembre 2026 : squelettes décalés d'une image.** ffmpeg, à qui l'on demande de partir entre
+deux images, renvoie l'image suivante en double ; `Video.lire` numérotait donc tout le passage une image trop loin.
+Les squelettes avaient une image de retard sur 146 passages sur 289 du match 1 (95 sur 170 du match 2), et 12 images
+d'avance sur le 1er passage du match. Correction : `Video.lire` part toujours d'une image exacte, et les squelettes
+déjà calculés ont été recalés (`controles/recaler_temps_06.py`) puis vérifiés sur des clips tirés au hasard
+(`controles/verif_recalage.py` : décalage 0 sur 30/30 et 10/10). Effet : impact 34/47 inchangé, classification B
+inchangée (dans les écarts-types), version A −1,4 point.
 
 ## Mode sans MCP
 Le but final : retrouver les coups d'un match **sans** les stats du MCP. Trois scripts :
@@ -110,26 +125,27 @@ Le but final : retrouver les coups d'un match **sans** les stats du MCP. Trois s
 (`PENALITE_FRAPPE`) sur le match 1 entier. Ils sont maintenant **figés**. Le match 2 (Sinner–Zverev, finale de
 l'Open d'Australie 2025) n'a servi qu'à **une seule mesure**, sans aucun réglage dessus.
 
-| Indicateur | Match 1 : point 18 (réglage) | Match 1 : 223 points du dataset | Match 2 : 138 points retrouvés |
-|---|---|---|---|
-| Coups au MCP / coups trouvés | 27 / 29 | 1 183 / 1 560 | 906 / 1 059 |
-| Frappes retrouvées (même côté, ±0,12 s) | 70 % | 79,6 % | — (pas de référence datée) |
-| Fausses frappes | 34 % | 39,7 % | — |
-| Points au bon nombre de coups | 0/1 | 30,0 % | **21,7 %** |
-| … et bon joueur à chaque coup | 0/1 | 29,6 % | **18,1 %** |
-| … et bon type à chaque coup (de bout en bout) | 0/1 | 22,9 % ⚠️ | **12,3 %** |
-| Type juste, sur tous les coups alignés dans l'ordre du point | 96 % | 83,6 % ⚠️ | **82,1 %** |
-| Type juste, rapporté à tous les coups du MCP (4 classes) | 96 % | 81,2 % ⚠️ | **73,6 %** |
+| Indicateur | Match 1 : 223 points du dataset, SANS FUITE | Match 2 : 138 points retrouvés |
+|---|---|---|
+| Coups au MCP / coups trouvés | 1 183 / 1 448 | 906 / 1 064 |
+| Frappes retrouvées (même côté, ±0,12 s) | 74,9 % | — (pas de référence datée) |
+| Fausses frappes | 38,8 % | — |
+| Points au bon nombre de coups | 32,7 % | **21,0 %** |
+| … et bon joueur à chaque coup | 31,4 % | **18,1 %** |
+| Type juste, parmi les frappes retrouvées / les coups alignés (4 classes) | 93,9 % ± 0,4 | **80,2 %** |
+| Type juste, rapporté à tous les coups du MCP (4 classes) | 71,6 % ± 0,3 | **72,1 %** |
 
-⚠️ **Type de coup optimiste sur le match 1** : le modèle du 11 a appris sur ces mêmes frappes. Le vrai test est le
-match 2, que le modèle n'a jamais vu : environ **82 %** de types justes sur les coups alignés.
+**Match 1 sans fuite** (`controles/sans_fuite_sans_mcp.py`) : chaque frappe trouvée reçoit son type du modèle du pli
+du 11 qui n'a pas vu son point (10 graines), et la pénalité du 12 est choisie sur une moitié des points puis mesurée
+sur l'autre (1,25 et 1,0). Sans ces précautions, le type paraissait juste à 97 à 98 % parmi les frappes retrouvées :
+c'était une fuite. Le match 2 n'a jamais servi au réglage ni à l'apprentissage.
 
 Pour lire ce tableau :
 - **Bon joueur** : sans MCP, on connaît le côté, pas le nom. Pour comparer, le côté de départ est déduit par un vote
   des services, puis on suit les changements de côté du MCP.
 - **Ce qui limite surtout le mode sans MCP**, ce sont les **fausses frappes**, et non le type de coup : il y a des
   gestes avant le premier coup ou après le dernier, et des pics de vitesse au milieu de l'échange sans frappe.
-  C'est pour ça que le nombre de coups n'est juste que sur 22 à 30 % des points.
+  C'est pour ça que le nombre de coups n'est juste que sur 21 à 33 % des points.
 - **Sur le match 2**, une partie des points manque aussi parce que la caméra principale change de cadrage (voir
   « Limites connues »).
 
@@ -143,6 +159,11 @@ Détails : `scripts_analyse_match/resultats/<match>/sans_mcp/14_comparaison.txt`
   anormal », cela ferait **entre 25 et 95 frappes** décalées. Elles restent en `a_verifier`. Prendre le pic de
   vitesse du poignet à la place ne corrige que 2 des 6 cas : ce n'est donc pas une correction automatique fiable.
   Le point 223, décalé dans les deux sens, a été écarté.
+  Après le recalage des squelettes, 255 impacts ont bougé (185 d'une image, comme attendu, et 70 de 2 images ou
+  plus). Sur 20 de ces 70 tirés au hasard (graine 2026), 17 mesurables : 9 mieux placés, 7 moins bien, 1 équivalent ;
+  à ±1 image, 7/17 avant contre 3/17 après. Quand le nouvel impact se trompe, il est souvent 3 à 6 images trop tôt :
+  le choix du pic par le 07 est à revoir (`controle_impacts_deplaces/`). Le point 108 a vu tout son placement
+  décalé de deux coups ; il reste à vérifier sur le point entier.
 - **Squelette et plan caméra.** Le squelette peut sauter sur une autre personne (arbitre de chaise), manquer à
   l'impact, ou manquer au début d'un 1er service (le plan large n'arrive qu'au dernier moment) ; la fenêtre de
   26 images peut aussi passer sur un autre plan (gros plan, logo). Ces frappes sont en `a_verifier`. Si l'image de
@@ -160,7 +181,7 @@ Ces fichiers sont trop lourds pour git et sont exclus par `.gitignore` :
 | Élément | Taille | Où le trouver |
 |---|---|---|
 | La vidéo du match (`2_Video_match/`) | ≈ 3,3 Go | Sur YouTube : https://www.youtube.com/watch?v=ATI9B7ZLof8 (lien aussi dans `Match Alcaraz-Djokovic.url`). On peut la télécharger avec `yt-dlp`, ou avec le script 01. |
-| Le dataset et tous les résultats (`resultats/<match>/`), dont `09b_dataset_complet/` | ≈ 1,3 Go pour le dataset | À regénérer en lançant le pipeline, ou à demander à l'équipe. Seuls quelques résultats sont suivis dans git : `impact_reel.csv`, le contrôle des étiquettes et les résultats du 11. |
+| Le dataset et tous les résultats (`resultats/<match>/`), dont `09b_dataset_complet/` | ≈ 1,3 Go pour le dataset | À regénérer en lançant le pipeline, ou à demander à l'équipe. Seuls quelques résultats sont suivis dans git : `impact_reel.csv`, le contrôle des étiquettes, les résultats du 11 et `tableau_final.txt`. |
 | Les poids YOLO (`yolo11n.pt`, `yolo11s-pose.pt`) | ≈ 25 Mo (5 + 19 Mo) | Téléchargés **automatiquement** par la bibliothèque `ultralytics` au premier lancement du 06. |
 | L'environnement Python (`.venv/`) | ≈ 1,3 Go | À recréer avec l'étape 2 ci-dessus. |
 

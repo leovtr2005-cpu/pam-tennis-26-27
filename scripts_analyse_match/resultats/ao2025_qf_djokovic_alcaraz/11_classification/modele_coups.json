@@ -906,15 +906,15 @@
  },
  "appris_sur": {
   "match": "ao2025_qf_djokovic_alcaraz",
-  "frappes": 1115,
+  "frappes": 1088,
   "points": 223,
   "par_classe": {
-   "Service": 289,
-   "Coup droit": 376,
-   "Revers": 370,
+   "Service": 269,
+   "Coup droit": 374,
+   "Revers": 365,
    "Slice": 80
   },
-  "exclues": "frappes à squelette faux (image de l'impact sur un autre plan ; squelette sur une autre personne)"
+  "exclues": "frappes à défaut visible (image de l'impact sur un autre plan ; squelette sur une autre personne ; changement de plan dans la fenêtre du clip ; pas de squelette à l'impact ; squelette incomplet à l'impact ; images sans squelette sur 26 ; gros plan)"
  },
  "modele": "forêt aléatoire, 300 arbres, classes équilibrées, graine 0",
  "score_validation_croisee": "voir stabilite.txt (moyenne ± écart-type sur 10 graines)"

@@ -1,18 +1,18 @@
 ÉTAPE 14 – mode SANS MCP comparé au MCP : ao2025_qf_djokovic_alcaraz
 Référence : les 223 points du dataset (09b). Joueur 1 (Djokovic) en bas au début du match : True (vote de 198 points, accord 98%).
-Script 12 : 1751 frappes sur 289 passages ; 191 frappes dans des passages hors de ces points (non comptées).
-Filtre « endroit possible du court » : 5407 images sur 159916 de la caméra principale (3.4%) ; 163 pics de frappe rejetés.
+Script 12 : 1749 frappes sur 289 passages ; 189 frappes dans des passages hors de ces points (non comptées).
+Filtre « endroit possible du court » : 5255 images sur 159756 de la caméra principale (3.3%) ; 158 pics de frappe rejetés.
 
 --- tous : 223 points, 1183 coups au MCP, 1560 coups trouvés
-  frappes du dataset retrouvées (même côté, ±0.12 s) : 940/1181 (79.6%)
-  fausses frappes (aucune frappe du 07 à ±0.12 s)    : 619/1560 (39.7%)
-      dont : avant le 1er coup 80 ; après le dernier coup 167 ; décalée (même côté, à moins de 0,5 s) 149 ; au milieu de l échange, loin de tout coup 223
-  type de coup juste parmi les retrouvées (4 classes)     : 897/912 (98.4%)
-  points au bon nombre de coups                           : 67/223 (30.0%)
-  ... et le bon joueur à chaque coup                      : 66/223 (29.6%)
-  ... et le bon type à chaque coup (de bout en bout)      : 51/223 (22.9%)   [points sans coup « Autre » : 51/188 (27.1%)]
-  coups des points au bon nombre : bon joueur 389/393 (99.0%), bon type 363/393 (92.4%)
-  TOUS les coups, alignés dans l'ordre du point (même côté) : 1145/1183 (96.8%) des coups du MCP ; bon type 920/1100 (83.6%) des alignés (4 classes), soit 920/1133 (81.2%) de tous les coups du MCP (4 classes)
+  frappes du dataset retrouvées (même côté, ±0.12 s) : 931/1181 (78.8%)
+  fausses frappes (aucune frappe du 07 à ±0.12 s)    : 628/1560 (40.3%)
+      dont : avant le 1er coup 80 ; après le dernier coup 162 ; décalée (même côté, à moins de 0,5 s) 158 ; au milieu de l échange, loin de tout coup 228
+  type de coup juste parmi les retrouvées (4 classes)     : 873/900 (97.0%)
+  points au bon nombre de coups                           : 68/223 (30.5%)
+  ... et le bon joueur à chaque coup                      : 67/223 (30.0%)
+  ... et le bon type à chaque coup (de bout en bout)      : 50/223 (22.4%)   [points sans coup « Autre » : 50/188 (26.6%)]
+  coups des points au bon nombre : bon joueur 377/381 (99.0%), bon type 353/381 (92.7%)
+  TOUS les coups, alignés dans l'ordre du point (même côté) : 1143/1183 (96.6%) des coups du MCP ; bon type 899/1098 (81.9%) des alignés (4 classes), soit 899/1133 (79.3%) de tous les coups du MCP (4 classes)
 
 --- point 18 (réglage) : 1 points, 27 coups au MCP, 29 coups trouvés
   frappes du dataset retrouvées (même côté, ±0.12 s) : 19/27 (70.4%)
@@ -23,16 +23,16 @@ Filtre « endroit possible du court » : 5407 images sur 159916 de la caméra pr
   ... et le bon joueur à chaque coup                      : 0/1 (0.0%)
   ... et le bon type à chaque coup (de bout en bout)      : 0/1 (0.0%)   [points sans coup « Autre » : 0/1 (0.0%)]
   coups des points au bon nombre : bon joueur —, bon type —
-  TOUS les coups, alignés dans l'ordre du point (même côté) : 27/27 (100.0%) des coups du MCP ; bon type 26/27 (96.3%) des alignés (4 classes), soit 26/27 (96.3%) de tous les coups du MCP (4 classes)
+  TOUS les coups, alignés dans l'ordre du point (même côté) : 27/27 (100.0%) des coups du MCP ; bon type 25/27 (92.6%) des alignés (4 classes), soit 25/27 (92.6%) de tous les coups du MCP (4 classes)
 
 --- sans le point 18 : 222 points, 1156 coups au MCP, 1531 coups trouvés
-  frappes du dataset retrouvées (même côté, ±0.12 s) : 921/1154 (79.8%)
-  fausses frappes (aucune frappe du 07 à ±0.12 s)    : 609/1531 (39.8%)
-      dont : avant le 1er coup 80 ; après le dernier coup 166 ; décalée (même côté, à moins de 0,5 s) 141 ; au milieu de l échange, loin de tout coup 222
-  type de coup juste parmi les retrouvées (4 classes)     : 878/893 (98.3%)
-  points au bon nombre de coups                           : 67/222 (30.2%)
-  ... et le bon joueur à chaque coup                      : 66/222 (29.7%)
-  ... et le bon type à chaque coup (de bout en bout)      : 51/222 (23.0%)   [points sans coup « Autre » : 51/187 (27.3%)]
-  coups des points au bon nombre : bon joueur 389/393 (99.0%), bon type 363/393 (92.4%)
-  TOUS les coups, alignés dans l'ordre du point (même côté) : 1118/1156 (96.7%) des coups du MCP ; bon type 894/1073 (83.3%) des alignés (4 classes), soit 894/1106 (80.8%) de tous les coups du MCP (4 classes)
+  frappes du dataset retrouvées (même côté, ±0.12 s) : 912/1154 (79.0%)
+  fausses frappes (aucune frappe du 07 à ±0.12 s)    : 618/1531 (40.4%)
+      dont : avant le 1er coup 80 ; après le dernier coup 161 ; décalée (même côté, à moins de 0,5 s) 150 ; au milieu de l échange, loin de tout coup 227
+  type de coup juste parmi les retrouvées (4 classes)     : 854/881 (96.9%)
+  points au bon nombre de coups                           : 68/222 (30.6%)
+  ... et le bon joueur à chaque coup                      : 67/222 (30.2%)
+  ... et le bon type à chaque coup (de bout en bout)      : 50/222 (22.5%)   [points sans coup « Autre » : 50/187 (26.7%)]
+  coups des points au bon nombre : bon joueur 377/381 (99.0%), bon type 353/381 (92.7%)
+  TOUS les coups, alignés dans l'ordre du point (même côté) : 1116/1156 (96.5%) des coups du MCP ; bon type 874/1071 (81.6%) des alignés (4 classes), soit 874/1106 (79.0%) de tous les coups du MCP (4 classes)
 

@@ -53,3 +53,20 @@ frappe_223_04;Djokovic;Revers;16;270076;21;270081;sûr (balle contre le cordage 
 frappe_235_04;Djokovic;Revers;16;285127;22;285133;échantillon écart anormal, graine 2026 (balle contre la raquette à l'image 22)
 frappe_058_04;Alcaraz;Coup droit;16;64288;19;64291;échantillon écart anormal, graine 2026 (probable : bras en avant aux images 19-20, balle peu visible)
 frappe_226_05;Djokovic;Revers;16;273320;;;échantillon écart anormal, graine 2026 ; contact APRÈS l'image 26 (au moins +11 images, hors du clip) : valeur non sûre, non notée
+frappe_093_02;Alcaraz;Slice CD;16;108636;22;108642;échantillon impacts déplacés après recalage (graine 2026) : balle invisible au contact, trace de la balle qui part à 108643
+frappe_151_06;Alcaraz;Revers;16;177351;16;177351;échantillon impacts déplacés après recalage (graine 2026) : balle contre la raquette
+frappe_238_03;Alcaraz;Amortie revers;16;287590;-21;287553;échantillon impacts déplacés après recalage (graine 2026) : balle contre la raquette
+frappe_255_02;Djokovic;Slice CD;16;312566;-2;312548;échantillon impacts déplacés après recalage (graine 2026) : balle contre la raquette
+frappe_073_03;Alcaraz;Coup droit;16;88070;21;88075;échantillon impacts déplacés après recalage (graine 2026) : raquette devant le corps, balle peu visible (±1)
+frappe_196_01;Alcaraz;Service;16;234702;43;234729;"échantillon impacts déplacés après recalage (graine 2026) : service : raquette en haut ; impacts avant et après sur un autre plan / pendant le lancer"
+frappe_190_06;Alcaraz;Coup droit;16;225192;16;225192;échantillon impacts déplacés après recalage (graine 2026) : balle contre la raquette
+frappe_146_02;Djokovic;Coup droit;16;171575;11;171570;échantillon impacts déplacés après recalage (graine 2026) : retour : balle au bord de la raquette, incertain (±1)
+frappe_145_07;Alcaraz;Coup droit;16;170755;22;170761;échantillon impacts déplacés après recalage (graine 2026) : balle peu visible au contact (±1)
+frappe_238_02;Djokovic;Coup droit;16;287520;9;287513;échantillon impacts déplacés après recalage (graine 2026) : balle invisible, lu sur le bras tendu et la raquette (incertain)
+frappe_190_04;Alcaraz;Coup droit;16;225128;21;225133;échantillon impacts déplacés après recalage (graine 2026) : balle peu visible (±1)
+frappe_215_07;Djokovic;Slice revers;16;256864;18;256866;échantillon impacts déplacés après recalage (graine 2026) : demi-volée, balle contre la raquette
+frappe_134_04;Djokovic;Coup droit;16;159255;14;159253;échantillon impacts déplacés après recalage (graine 2026) : balle contre la raquette
+frappe_190_03;Djokovic;Coup droit;16;225104;19;225107;échantillon impacts déplacés après recalage (graine 2026) : balle contre la raquette
+frappe_214_13;Djokovic;Revers;16;255276;16;255276;échantillon impacts déplacés après recalage (graine 2026) : balle au plus haut contre la raquette
+frappe_148_02;Djokovic;Revers;16;173402;18;173404;échantillon impacts déplacés après recalage (graine 2026) : balle contre la raquette
+frappe_260_06;Alcaraz;Revers;16;320669;21;320674;échantillon impacts déplacés après recalage (graine 2026) : balle contre la raquette
