@@ -8,6 +8,7 @@ Tous les scripts importent ce fichier. On y règle :
 """
 import glob
 import json
+import math
 import os
 import subprocess
 from pathlib import Path
@@ -237,10 +238,16 @@ class Video:
         return len(self.fichiers) - 1, t - self.debuts[-1]
 
     def lire(self, t0, t1, taille=None):
-        """Donne les images une par une entre t0 et t1 : (temps, image). ffmpeg décode, Python reçoit les pixels."""
+        """Donne les images une par une entre t0 et t1 : (temps, image). ffmpeg décode, Python reçoit les pixels.
+        ATTENTION : on démarre TOUJOURS sur une image exacte. Si on demande à ffmpeg de partir ENTRE deux images
+        (ex. 6973,5 s = image 174337,5), il renvoie l'image suivante… en DOUBLE (174338, 174338, 174339…) : le temps
+        t0 + n / fps de chaque image serait alors trop grand d'une image sur tout le passage (défaut trouvé le
+        2 décembre 2026 : squelettes du 06 en retard d'une image sur la moitié des passages). On avance donc t0 à
+        l'image suivante, et jamais avant 0 (une lecture demandée à -0,5 s commence à l'image 0, au temps 0)."""
+        t0 = max(0, math.ceil(t0 * self.fps - 1e-6)) / self.fps     # 1re image exacte à partir de t0
         i, tl = self.localiser(t0)
         L, H = taille or (self.largeur, self.hauteur)
-        cmd = ['ffmpeg', '-v', 'error', '-ss', f'{max(0, tl):.3f}', '-i', self.fichiers[i], '-t', f'{t1 - t0:.3f}']
+        cmd = ['ffmpeg', '-v', 'error', '-ss', f'{max(0, tl):.3f}', '-i', self.fichiers[i], '-t', f'{max(0, t1 - t0):.3f}']
         if taille:
             cmd += ['-vf', f'scale={L}:{H}']
         cmd += ['-f', 'rawvideo', '-pix_fmt', 'bgr24', '-']
