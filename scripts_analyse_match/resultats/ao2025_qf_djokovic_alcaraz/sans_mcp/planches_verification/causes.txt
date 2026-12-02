@@ -1,0 +1,39 @@
+VÉRIFICATION À L'ŒIL DU MODE SANS MCP – match Djokovic–Alcaraz (planches de ce dossier, tirages graine 2026)
+Lu image par image le 2026-12-01 et le 2026-12-02. Échantillons de 20 : à lire comme des ORDRES DE GRANDEUR.
+Seuils du 12 inchangés (PENALITE_FRAPPE = 1,0). Données complètes : ../comparaison_avec_sans.xlsx
+
+1) FAUSSES FRAPPES (1_fausses_frappes_1/2) : 20 tirées parmi « en plein échange » (223) et « après le dernier coup » (167)
+   - ramasse, fait rebondir ou renvoie la balle (dont 1 retour d'une 1re balle faute) ......  3
+   - court ou se replace pendant l'échange ...........................................  3
+   - squelette qui saute ..............................................................  0
+   - vraie frappe, mais la référence (07) est décalée ................................  2
+   - autre : marche ou attend entre deux points / entre la 1re et la 2e balle ......... 12
+     (dont 6 entre la 1re et la 2e balle : la catégorie « en plein échange » les compte à tort comme
+     « dans l'échange », parce qu'elles tombent entre deux frappes du même point)
+   À retenir : la plupart des fausses frappes sont des gestes HORS échange (attente, marche, balle), pas des
+   erreurs de suivi. Le squelette ne saute sur personne dans cet échantillon.
+
+2) FRAPPES RATÉES (2_frappes_ratees_1/2) : 20 tirées parmi les 241 frappes du dataset non retrouvées à ±0,12 s
+   - geste lent (slice x2, amortie) ...................................................  3
+   - coup trop proche du précédent (0,47 s) ..........................................  1
+   - joueur mal vu (flou, sort du cadre en courant) ..................................  3
+   - erreur de la référence (impact du 07 mal placé) .................................  2
+   - autre .............................................................................. 11
+       détection en fin de geste (pic du poignet 3 à 8 images après le contact) ........  6
+       pic présent mais retiré par la sélection (programmation dynamique) ..............  4
+       service détecté au lancer de balle (4 images trop tôt) ..........................  1
+   Ratées à a_verifier = oui : 9 sur 20 ; AUCUNE n'est une erreur de la référence (les 2 erreurs de la
+   référence sont à a_verifier = non).
+
+3) DÉCALÉES (3_decalees_1/2) : 20 détections du même côté qu'une frappe du 07 mais à 0,12-0,5 s
+   - erreur de la RÉFÉRENCE (07 plus loin du contact que la détection) ...............  5  (25 %)
+   - erreur du mode sans MCP (07 plus proche du contact) ............................  8  (40 %)
+   - contact entre les deux, chacun à environ 2 images ...............................  7  (35 %)
+   Le mode sans MCP place l'impact sur le PIC DE VITESSE DU POIGNET, qui arrive après le contact (le 07 recale,
+   lui, sur le son de la raquette) : d'où la plupart des décalages vers +3 / +4 images.
+   Ordre de grandeur sur les 149 décalées : environ 1 sur 4 serait une erreur de la référence (≈ 35 à 40).
+
+CONCLUSION : le mode sans MCP pèche surtout par 1) les gestes hors échange comptés comme frappes et 2) un instant
+d'impact pris en fin de geste. Les erreurs de la référence existent mais restent minoritaires (2/20 ratées,
+5/20 décalées). Pistes, à tester APRÈS la visio : recaler l'impact sur le son comme le 07 ; ignorer les instants
+entre la 1re et la 2e balle.
