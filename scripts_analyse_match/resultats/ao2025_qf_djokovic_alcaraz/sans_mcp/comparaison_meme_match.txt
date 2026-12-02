@@ -1,0 +1,40 @@
+COMPARAISON AVEC / SANS MCP SUR LE MÊME MATCH (Djokovic–Alcaraz), SANS FUITE D'INFORMATION – 2026-12-02
+Mêmes 223 points (ceux du dataset), mêmes 1 183 coups du MCP, mêmes 1 181 frappes de référence. Dataset non modifié.
+
+Deux fuites possibles dans l'ancienne mesure du mode sans MCP :
+  a) TYPE DE COUP : le modèle du 11 avait appris sur toutes les frappes du match, donc aussi sur le point qu'il prédit.
+     Sans fuite : chaque frappe trouvée est prédite par le modèle du PLI de validation croisée du 11 qui n'a pas vu son
+     point (mêmes groupes par point, StratifiedGroupKFold, 5 plis ; graines 0 à 9 ; moyenne ± écart-type).
+  b) PÉNALITÉ du 12 : réglée (1,0) sur les 223 points, puis mesurée sur les mêmes. Sans fuite : points coupés en deux
+     moitiés au hasard (graine 2026 : A = 111 points, B = 112). Même règle qu'au réglage (le plus de points au bon
+     nombre de coups sans perdre de frappes retrouvées ; grille 0 à 1,5) : choisie sur A -> 1,2, appliquée à B ;
+     choisie sur B -> 0,9, appliquée à A. Le résultat est celui des deux moitiés réunies.
+Les détections ne dépendent pas de la graine : seul le type de coup a un écart-type.
+
+                                              AVEC MCP              SANS MCP              SANS MCP
+                                              (dataset)             (ancienne mesure)     SANS FUITE
+Frappes trouvées                              1 181                 1 560                 1 506
+Frappes retrouvées (même côté, ±0,12 s)       référence (100 %)     79,6 %                77,9 %
+   précision de l'impact (mesurée à la main)  34/47 à ±1 image      —                     —
+Fausses frappes                               —                     39,7 %                38,8 %
+Points au bon nombre de coups                 100 % (1)             30,0 %                30,9 %
+   ... et bon joueur à chaque coup            100 % (1)             29,6 %                30,0 %
+Bon type : parmi les frappes retrouvées       MCP (2)               98,4 %                94,5 % ± 0,3
+Bon type : sur tous les coups du MCP (3)      MCP (2)               81,2 %                75,9 % ± 0,3
+
+(1) avec le MCP, le nombre et l'ordre des coups viennent du MCP ; le 07 ne fait que les placer dans le temps.
+(2) avec le MCP, le type vient du MCP (contrôle visuel : 30/30 justes). Pour comparer le MODÈLE seul : appris et
+    testé sur les frappes du dataset (validation croisée, 10 graines), il reconnaît 92,3 % ± 0,4 des coups (4 classes).
+(3) coups trouvés alignés dans l'ordre du point sur ceux du MCP (même côté), rapportés à tous les coups du MCP
+    (4 classes : un coup « Autre » du MCP est forcément faux).
+
+Part de chaque fuite (en séparant les deux) :
+  - fuite du TYPE seule (détections de l'ancienne mesure + type sans fuite) : bon type parmi les retrouvées 98,4 % ->
+    94,5 % ± 0,3 ; sur tous les coups 81,2 % -> 78,2 % ± 0,3. C'est la fuite qui comptait : environ 4 points.
+  - fuite de la PÉNALITÉ seule : frappes retrouvées 79,6 % -> 77,9 %, fausses 39,7 % -> 38,8 %, bon nombre 30,0 % ->
+    30,9 %. Effet faible : la pénalité choisie varie de 0,9 à 1,2 selon la moitié, autour du 1,0 retenu.
+
+À retenir : sans aucune fuite, sur le même match, le mode sans MCP retrouve 78 % des frappes, avec 39 % de fausses ;
+il a le bon nombre de coups sur 31 % des points, et reconnaît 94,5 % des types parmi les frappes retrouvées (76 %
+sur l'ensemble des coups du MCP). Sur le match 2, jamais vu : 82 % de types justes parmi les coups alignés, 74 % sur
+tous les coups du MCP (voir ../../ao2025_f_sinner_zverev/sans_mcp/14_comparaison.txt).
