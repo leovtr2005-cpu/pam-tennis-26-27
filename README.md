@@ -35,6 +35,7 @@ d'environnement `PAM_MATCH` (par défaut : ce match).
 | `13_appliquer_modele.py` | Mode sans MCP : donner un type de coup à chaque frappe du 12, avec le modèle du 11 (sans réapprendre) | 06, 12, modèle du 11 | `sans_mcp/13_coups_auto.csv` |
 | `14_comparer_sans_mcp.py` | Mesurer le mode sans MCP : comparaison au MCP (et au dataset s'il existe) | 02, 04, 13 (+ 07, 09b) | `sans_mcp/14_comparaison.txt` |
 | `controles/controle_suivi.py` | Vérifier que le 06 suit bien les joueurs, et pas l'arbitre de chaise | 04, 05, 06 | tableau à l'écran, `controle_suivi_06.jpg` |
+| `controles/empreintes.py` | Vérifier que rien n'a bougé : empreintes des 17 résultats clés d'un match ; `--ecrire FICHIER` écrit une nouvelle référence, `--comparer FICHIER` compare (code 1 si une ligne diffère). Référence actuelle du match 1 : `empreintes_apres_exclusion_11.txt` | 02 à 11, 09c | empreintes à l'écran ou fichier de référence |
 | `controles/chaine_match_complet.sh` | Enchaîner, sur tout le match : fin du 06 → contrôle du suivi (barrière) → 07 → 09b → 09c | – | `log_chaine_match_complet.txt` |
 
 `commun.py` regroupe les réglages partagés par tous les scripts : points à traiter, main de chaque joueur,
